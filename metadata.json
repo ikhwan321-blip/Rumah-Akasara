@@ -1,0 +1,8 @@
+{
+  "name": "Rumah Aksara — MGMP Bahasa Indonesia SMA Kota Tangerang Selatan",
+  "description": "Portal digital resmi MGMP Bahasa Indonesia SMA Kota Tangerang Selatan untuk direktori anggota, data sekolah, pemutakhiran data, formulir konfirmasi keaktifan, dan administrasi organisasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

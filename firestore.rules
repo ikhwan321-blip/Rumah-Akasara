@@ -1,0 +1,662 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test helper document (read-only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Hardened Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'ikhwaaaans@gmail.com',
+          'ikhwan321@guru.sma.belajar.id'
+        ];
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidMemberPublic(data) {
+      return data.keys().hasAll([
+        'sourceNumber', 'sourceName', 'sourceSchool', 'sourcePosition',
+        'fullName', 'schoolId', 'schoolName', 'positionName',
+        'verificationStatus', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'sourceNumber', 'sourceName', 'sourceSchool', 'sourcePosition',
+        'fullName', 'schoolId', 'schoolName', 'positionName',
+        'divisionName', 'organizationStatus', 'skPosition', 'skSchool', 'hasSourceConflict',
+        'employmentStatus', 'membershipStatus', 'verificationStatus',
+        'isEmailAsName', 'isSchoolMissing', 'potentialDuplicate',
+        'dataOrigin', 'photoDriveFileId', 'ownerUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.sourceNumber is int && data.sourceNumber >= 0 &&
+      isStr(data.sourceName, 1, 200) &&
+      isStr(data.sourceSchool, 1, 200) &&
+      isStr(data.sourcePosition, 1, 100) &&
+      isStr(data.fullName, 1, 200) &&
+      isValidId(data.schoolId) &&
+      isStr(data.schoolName, 1, 200) &&
+      isStr(data.positionName, 1, 100) &&
+      isStr(data.verificationStatus, 1, 60) &&
+      (!('divisionName' in data) || isStr(data.divisionName, 0, 150)) &&
+      (!('organizationStatus' in data) || isStr(data.organizationStatus, 0, 80)) &&
+      (!('skPosition' in data) || isStr(data.skPosition, 0, 150)) &&
+      (!('skSchool' in data) || isStr(data.skSchool, 0, 200)) &&
+      (!('hasSourceConflict' in data) || data.hasSourceConflict is bool) &&
+      (!('employmentStatus' in data) || isStr(data.employmentStatus, 0, 50)) &&
+      (!('membershipStatus' in data) || isStr(data.membershipStatus, 0, 50)) &&
+      (!('isEmailAsName' in data) || data.isEmailAsName is bool) &&
+      (!('isSchoolMissing' in data) || data.isSchoolMissing is bool) &&
+      (!('potentialDuplicate' in data) || data.potentialDuplicate is bool) &&
+      (!('dataOrigin' in data) || isStr(data.dataOrigin, 0, 80)) &&
+      (!('photoDriveFileId' in data) || isStr(data.photoDriveFileId, 0, 200)) &&
+      (!('ownerUid' in data) || isStr(data.ownerUid, 0, 128)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPrivate(data) {
+      return data.keys().hasAll(['memberId', 'updatedAt']) &&
+        data.keys().hasOnly(['memberId', 'phone', 'email', 'notes', 'updatedBy', 'updatedAt']) &&
+        isValidId(data.memberId) &&
+        (!('phone' in data) || isStr(data.phone, 0, 40)) &&
+        (!('email' in data) || isStr(data.email, 0, 200)) &&
+        (!('notes' in data) || isStr(data.notes, 0, 1000)) &&
+        (!('updatedBy' in data) || isStr(data.updatedBy, 0, 200)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPhoto(data) {
+      return data.keys().hasAll([
+        'memberId', 'dataUrl', 'mimeType', 'updatedByUid', 'updatedByLabel', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'memberId', 'dataUrl', 'mimeType', 'driveFileId', 'driveWebViewLink',
+        'ownerUid', 'updatedByUid', 'updatedByLabel', 'updatedAt'
+      ]) &&
+      isValidId(data.memberId) &&
+      isStr(data.dataUrl, 10, 150000) &&
+      data.dataUrl.matches('^data:image/(webp|jpeg|png);base64,.+') &&
+      data.mimeType in ['image/webp', 'image/jpeg', 'image/png'] &&
+      (!('driveFileId' in data) || isStr(data.driveFileId, 0, 200)) &&
+      (!('driveWebViewLink' in data) || isStr(data.driveWebViewLink, 0, 500)) &&
+      (!('ownerUid' in data) || isStr(data.ownerUid, 0, 128)) &&
+      isValidId(data.updatedByUid) &&
+      isStr(data.updatedByLabel, 1, 80) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSchool(data) {
+      return data.keys().hasAll(['schoolName', 'province', 'city', 'verificationStatus', 'isUnidentified', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['schoolName', 'province', 'city', 'district', 'verificationStatus', 'isUnidentified', 'createdAt', 'updatedAt']) &&
+        isStr(data.schoolName, 1, 200) &&
+        isStr(data.province, 1, 100) &&
+        isStr(data.city, 1, 100) &&
+        (!('district' in data) || isStr(data.district, 0, 100)) &&
+        isStr(data.verificationStatus, 1, 60) &&
+        data.isUnidentified is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMembershipUpdate(data) {
+      return data.keys().hasAll(['submitterUid', 'memberId', 'memberName', 'proposedFullName', 'proposedSchoolName', 'verificationStatus', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'submitterUid', 'memberId', 'memberName', 'proposedFullName',
+          'proposedSchoolId', 'proposedSchoolName', 'proposedPosition',
+          'proposedDivisionName', 'proposedOrganizationStatus',
+          'proposedEmploymentStatus', 'proposedMembershipStatus',
+          'proposedPhone', 'proposedEmail', 'proposedPhotoDataUrl',
+          'verificationStatus', 'verifiedBy', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.submitterUid) &&
+        isValidId(data.memberId) &&
+        isStr(data.memberName, 1, 200) &&
+        isStr(data.proposedFullName, 1, 200) &&
+        isStr(data.proposedSchoolName, 1, 200) &&
+        isStr(data.verificationStatus, 1, 60) &&
+        (!('proposedSchoolId' in data) || isStr(data.proposedSchoolId, 0, 128)) &&
+        (!('proposedPosition' in data) || isStr(data.proposedPosition, 0, 100)) &&
+        (!('proposedDivisionName' in data) || isStr(data.proposedDivisionName, 0, 150)) &&
+        (!('proposedOrganizationStatus' in data) || isStr(data.proposedOrganizationStatus, 0, 80)) &&
+        (!('proposedEmploymentStatus' in data) || isStr(data.proposedEmploymentStatus, 0, 50)) &&
+        (!('proposedMembershipStatus' in data) || isStr(data.proposedMembershipStatus, 0, 50)) &&
+        (!('proposedPhone' in data) || isStr(data.proposedPhone, 0, 40)) &&
+        (!('proposedEmail' in data) || isStr(data.proposedEmail, 0, 200)) &&
+        (!('proposedPhotoDataUrl' in data) || (
+          isStr(data.proposedPhotoDataUrl, 0, 150000) &&
+          (data.proposedPhotoDataUrl == '' || data.proposedPhotoDataUrl.matches('^data:image/(webp|jpeg|png);base64,.+'))
+        )) &&
+        (!('verifiedBy' in data) || isStr(data.verifiedBy, 0, 200)) &&
+        (!('notes' in data) || isStr(data.notes, 0, 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConfirmationForm(data) {
+      return data.keys().hasAll(['schoolId', 'schoolName', 'formNumber', 'documentDate', 'secretaryName', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'schoolId', 'schoolName', 'formNumber', 'documentDate',
+          'signatoryName', 'signatoryNip', 'secretaryName', 'secretaryNip',
+          'rowCount', 'status', 'driveFileId', 'driveWebViewLink',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) &&
+        isStr(data.schoolName, 1, 200) &&
+        isStr(data.formNumber, 1, 100) &&
+        isStr(data.documentDate, 1, 80) &&
+        (!('signatoryName' in data) || isStr(data.signatoryName, 0, 200)) &&
+        (!('signatoryNip' in data) || isStr(data.signatoryNip, 0, 60)) &&
+        isStr(data.secretaryName, 1, 200) &&
+        (!('secretaryNip' in data) || isStr(data.secretaryNip, 0, 60)) &&
+        (!('rowCount' in data) || (data.rowCount is int && data.rowCount >= 0 && data.rowCount <= 500)) &&
+        isStr(data.status, 1, 60) &&
+        (!('driveFileId' in data) || isStr(data.driveFileId, 0, 200)) &&
+        (!('driveWebViewLink' in data) || isStr(data.driveWebViewLink, 0, 500)) &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrganizationContent(data) {
+      return data.keys().hasAll(['contentType', 'title', 'content', 'publicationStatus', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'contentType', 'title', 'content', 'category', 'eventDate', 'eventTime',
+          'location', 'picName', 'goalText', 'author', 'imageUrl', 'attachmentUrl',
+          'statusLabel', 'publicationStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.contentType in ['profil', 'program', 'kegiatan', 'berita', 'dokumentasi'] &&
+        isStr(data.title, 1, 240) &&
+        isStr(data.content, 1, 15000) &&
+        (!('category' in data) || isStr(data.category, 0, 100)) &&
+        (!('eventDate' in data) || isStr(data.eventDate, 0, 60)) &&
+        (!('eventTime' in data) || isStr(data.eventTime, 0, 60)) &&
+        (!('location' in data) || isStr(data.location, 0, 200)) &&
+        (!('picName' in data) || isStr(data.picName, 0, 200)) &&
+        (!('goalText' in data) || isStr(data.goalText, 0, 1000)) &&
+        (!('author' in data) || isStr(data.author, 0, 150)) &&
+        (!('imageUrl' in data) || isStr(data.imageUrl, 0, 800)) &&
+        (!('attachmentUrl' in data) || isStr(data.attachmentUrl, 0, 800)) &&
+        (!('statusLabel' in data) || isStr(data.statusLabel, 0, 80)) &&
+        data.publicationStatus in ['draft', 'published'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+        'activityId', 'activityTitle', 'memberId', 'memberName',
+        'schoolId', 'schoolName', 'status', 'submitterUid', 'submittedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'activityId', 'activityTitle', 'activityDate', 'memberId', 'memberName',
+        'schoolId', 'schoolName', 'status', 'notes', 'submitterUid', 'submittedAt'
+      ]) &&
+      isValidId(data.activityId) &&
+      isStr(data.activityTitle, 1, 240) &&
+      (!('activityDate' in data) || isStr(data.activityDate, 0, 60)) &&
+      isValidId(data.memberId) &&
+      isStr(data.memberName, 1, 200) &&
+      isValidId(data.schoolId) &&
+      isStr(data.schoolName, 1, 200) &&
+      data.status in ['Hadir Luring', 'Hadir Daring', 'Izin', 'Sakit', 'Tidak Hadir'] &&
+      (!('notes' in data) || isStr(data.notes, 0, 500)) &&
+      isValidId(data.submitterUid) &&
+      data.submittedAt is timestamp;
+    }
+
+    function isValidAttendanceSignature(data) {
+      return data.keys().hasAll([
+        'attendanceId', 'activityId', 'memberId', 'submitterUid', 'signatureDataUrl', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'attendanceId', 'activityId', 'memberId', 'submitterUid', 'signatureDataUrl', 'createdAt'
+      ]) &&
+      isValidId(data.attendanceId) &&
+      isValidId(data.activityId) &&
+      isValidId(data.memberId) &&
+      isValidId(data.submitterUid) &&
+      isStr(data.signatureDataUrl, 10, 150000) &&
+      data.signatureDataUrl.matches('^data:image/(png|jpeg|webp);base64,.+') &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll(['portalTitle', 'organizationName', 'secretariatAddress', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'portalTitle', 'organizationName', 'secretariatAddress',
+          'chairpersonName', 'secretaryName', 'treasurerName',
+          'announcementBanner', 'updatedBy', 'updatedAt'
+        ]) &&
+        isStr(data.portalTitle, 1, 120) &&
+        isStr(data.organizationName, 1, 240) &&
+        isStr(data.secretariatAddress, 1, 400) &&
+        (!('chairpersonName' in data) || isStr(data.chairpersonName, 0, 200)) &&
+        (!('secretaryName' in data) || isStr(data.secretaryName, 0, 200)) &&
+        (!('treasurerName' in data) || isStr(data.treasurerName, 0, 200)) &&
+        (!('announcementBanner' in data) || isStr(data.announcementBanner, 0, 500)) &&
+        (!('updatedBy' in data) || isStr(data.updatedBy, 0, 200)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentRecord(data) {
+      return data.keys().hasAll(['documentName', 'category', 'storageUrl', 'fileType', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['documentName', 'category', 'description', 'storageUrl', 'fileType', 'fileSize', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+        isStr(data.documentName, 1, 240) &&
+        isStr(data.category, 1, 100) &&
+        (!('description' in data) || isStr(data.description, 0, 1000)) &&
+        isStr(data.storageUrl, 1, 800) &&
+        isStr(data.fileType, 1, 20) &&
+        (!('fileSize' in data) || isStr(data.fileSize, 0, 40)) &&
+        (!('uploadedBy' in data) || isStr(data.uploadedBy, 0, 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'message', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'name', 'email', 'message', 'createdAt']) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        isStr(data.name, 1, 160) &&
+        isStr(data.email, 3, 200) &&
+        isStr(data.message, 1, 3000) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['adminId', 'adminEmail', 'activityType', 'affectedTable', 'affectedRecord', 'activityTime']) &&
+        data.keys().hasOnly(['adminId', 'adminEmail', 'activityType', 'affectedTable', 'affectedRecord', 'summary', 'activityTime']) &&
+        isValidId(data.adminId) &&
+        data.adminId == request.auth.uid &&
+        isStr(data.adminEmail, 3, 200) &&
+        isStr(data.activityType, 1, 80) &&
+        isStr(data.affectedTable, 1, 80) &&
+        isStr(data.affectedRecord, 1, 200) &&
+        (!('summary' in data) || isStr(data.summary, 0, 1000)) &&
+        data.activityTime == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        isStr(data.email, 3, 200) &&
+        data.role in ['admin', 'pengurus'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWorkspaceSyncConfig(data) {
+      return data.keys().hasAll(['rootFolderId', 'rootFolderName', 'masterSpreadsheetId', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'rootFolderId', 'rootFolderName', 'rootFolderUrl',
+          'folder01DatabaseId', 'folder02ProfilId', 'folder03ProposalId', 'folder04KegiatanId',
+          'folder05PublikasiId', 'folder06SuratId', 'folder07PerangkatId', 'folder08ArsipId',
+          'folderDirektoriAnggotaId', 'folderDatabaseAnggotaId', 'folderFotoProfilId',
+          'folderDokumenAnggotaId', 'folderFormulirResmiId', 'folderArsipDataId', 'folderBackupDatabaseId',
+          'masterSpreadsheetId', 'masterSpreadsheetUrl', 'connectedEmail',
+          'targetStorageEmail', 'oldRootFolderId', 'oldConnectedEmail',
+          'migrationStatus', 'lastMigratedAt', 'migrationSummary',
+          'lastSyncedAt', 'lastSyncedSummary', 'updatedBy', 'updatedAt'
+        ]) &&
+        isStr(data.rootFolderId, 0, 200) &&
+        isStr(data.rootFolderName, 1, 200) &&
+        (!('rootFolderUrl' in data) || isStr(data.rootFolderUrl, 0, 500)) &&
+        (!('folder01DatabaseId' in data) || isStr(data.folder01DatabaseId, 0, 200)) &&
+        (!('folder02ProfilId' in data) || isStr(data.folder02ProfilId, 0, 200)) &&
+        (!('folder03ProposalId' in data) || isStr(data.folder03ProposalId, 0, 200)) &&
+        (!('folder04KegiatanId' in data) || isStr(data.folder04KegiatanId, 0, 200)) &&
+        (!('folder05PublikasiId' in data) || isStr(data.folder05PublikasiId, 0, 200)) &&
+        (!('folder06SuratId' in data) || isStr(data.folder06SuratId, 0, 200)) &&
+        (!('folder07PerangkatId' in data) || isStr(data.folder07PerangkatId, 0, 200)) &&
+        (!('folder08ArsipId' in data) || isStr(data.folder08ArsipId, 0, 200)) &&
+        (!('folderDirektoriAnggotaId' in data) || isStr(data.folderDirektoriAnggotaId, 0, 200)) &&
+        (!('folderDatabaseAnggotaId' in data) || isStr(data.folderDatabaseAnggotaId, 0, 200)) &&
+        (!('folderFotoProfilId' in data) || isStr(data.folderFotoProfilId, 0, 200)) &&
+        (!('folderDokumenAnggotaId' in data) || isStr(data.folderDokumenAnggotaId, 0, 200)) &&
+        (!('folderFormulirResmiId' in data) || isStr(data.folderFormulirResmiId, 0, 200)) &&
+        (!('folderArsipDataId' in data) || isStr(data.folderArsipDataId, 0, 200)) &&
+        (!('folderBackupDatabaseId' in data) || isStr(data.folderBackupDatabaseId, 0, 200)) &&
+        isStr(data.masterSpreadsheetId, 0, 200) &&
+        (!('masterSpreadsheetUrl' in data) || isStr(data.masterSpreadsheetUrl, 0, 500)) &&
+        (!('connectedEmail' in data) || isStr(data.connectedEmail, 0, 200)) &&
+        (!('targetStorageEmail' in data) || isStr(data.targetStorageEmail, 0, 200)) &&
+        (!('oldRootFolderId' in data) || isStr(data.oldRootFolderId, 0, 200)) &&
+        (!('oldConnectedEmail' in data) || isStr(data.oldConnectedEmail, 0, 200)) &&
+        (!('migrationStatus' in data) || isStr(data.migrationStatus, 0, 80)) &&
+        (!('lastMigratedAt' in data) || isStr(data.lastMigratedAt, 0, 80)) &&
+        (!('migrationSummary' in data) || isStr(data.migrationSummary, 0, 500)) &&
+        (!('lastSyncedAt' in data) || isStr(data.lastSyncedAt, 0, 80)) &&
+        (!('lastSyncedSummary' in data) || isStr(data.lastSyncedSummary, 0, 500)) &&
+        isStr(data.updatedBy, 1, 200) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidSyncQueueItem(data) {
+      return data.keys().hasAll(['entityType', 'entityId', 'action', 'title', 'status', 'adminUid', 'adminEmail', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['entityType', 'entityId', 'action', 'title', 'status', 'errorMessage', 'adminUid', 'adminEmail', 'createdAt', 'updatedAt']) &&
+        data.entityType in ['anggota', 'pengurus', 'sekolah', 'kegiatan', 'program', 'publikasi', 'dokumen', 'pengaturan'] &&
+        isValidId(data.entityId) &&
+        data.action in ['create', 'update', 'delete'] &&
+        isStr(data.title, 1, 240) &&
+        data.status in ['pending', 'synced', 'conflict', 'error'] &&
+        (!('errorMessage' in data) || isStr(data.errorMessage, 0, 500)) &&
+        isValidId(data.adminUid) &&
+        isStr(data.adminEmail, 3, 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSyncHistoryItem(data) {
+      return data.keys().hasAll(['operationType', 'status', 'itemCount', 'summary', 'adminUid', 'adminEmail', 'createdAt']) &&
+        data.keys().hasOnly(['operationType', 'status', 'itemCount', 'summary', 'errorMessage', 'adminUid', 'adminEmail', 'createdAt']) &&
+        isStr(data.operationType, 1, 40) &&
+        data.status in ['success', 'partial', 'conflict', 'error'] &&
+        data.itemCount is int && data.itemCount >= 0 &&
+        isStr(data.summary, 1, 1000) &&
+        (!('errorMessage' in data) || isStr(data.errorMessage, 0, 1000)) &&
+        isValidId(data.adminUid) &&
+        data.adminUid == request.auth.uid &&
+        isStr(data.adminEmail, 3, 200) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidWorkspaceDocument(data) {
+      return data.keys().hasAll(['documentName', 'folderKey', 'folderName', 'visibility', 'driveFileId', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'documentName', 'folderKey', 'folderName', 'visibility',
+          'description', 'driveFileId', 'driveWebViewLink', 'publicDocumentId',
+          'mimeType', 'fileSize', 'uploadedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isStr(data.documentName, 1, 240) &&
+        isStr(data.folderKey, 1, 60) &&
+        isStr(data.folderName, 1, 100) &&
+        data.visibility in ['Internal', 'Publik'] &&
+        (!('description' in data) || isStr(data.description, 0, 1000)) &&
+        isStr(data.driveFileId, 1, 200) &&
+        (!('driveWebViewLink' in data) || isStr(data.driveWebViewLink, 0, 500)) &&
+        (!('publicDocumentId' in data) || isStr(data.publicDocumentId, 0, 128)) &&
+        (!('mimeType' in data) || isStr(data.mimeType, 0, 160)) &&
+        (!('fileSize' in data) || isStr(data.fileSize, 0, 40)) &&
+        isStr(data.uploadedBy, 1, 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceBackup(data) {
+      return data.keys().hasAll(['backupName', 'driveFileId', 'folderName', 'memberCount', 'schoolCount', 'contentCount', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['backupName', 'driveFileId', 'driveWebViewLink', 'folderName', 'memberCount', 'schoolCount', 'contentCount', 'createdBy', 'createdAt']) &&
+        isStr(data.backupName, 1, 240) &&
+        isStr(data.driveFileId, 1, 200) &&
+        (!('driveWebViewLink' in data) || isStr(data.driveWebViewLink, 0, 500)) &&
+        isStr(data.folderName, 1, 100) &&
+        data.memberCount is int && data.memberCount >= 0 &&
+        data.schoolCount is int && data.schoolCount >= 0 &&
+        data.contentCount is int && data.contentCount >= 0 &&
+        isStr(data.createdBy, 1, 200) &&
+        data.createdAt == request.time;
+    }
+
+    // 1. Public Member Directory (PII-free)
+    match /members/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(memberId) && isValidMemberPublic(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(memberId) && isValidMemberPublic(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // 2. Private Member PII (Admin Only)
+    match /members_private/{memberId} {
+      allow get: if isAdmin() && isValidId(memberId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(memberId) && isValidMemberPrivate(incoming()) && incoming().memberId == memberId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // 3. Schools
+    match /schools/{schoolId} {
+      allow get: if isValidId(schoolId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(schoolId) && isValidSchool(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(schoolId) && isValidSchool(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(schoolId);
+    }
+
+    // 4. Membership Update Submissions
+    match /membership_updates/{updateId} {
+      allow get: if isValidId(updateId) && (isAdmin() || (isVerifiedUser() && existing().submitterUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.submitterUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(updateId) &&
+        isValidMembershipUpdate(incoming()) &&
+        incoming().submitterUid == request.auth.uid &&
+        incoming().verificationStatus == 'Menunggu verifikasi' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/members/$(incoming().memberId));
+      allow update: if isValidId(updateId) && isValidMembershipUpdate(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          existing().submitterUid == request.auth.uid &&
+          incoming().submitterUid == existing().submitterUid &&
+          existing().verificationStatus == 'Perlu perbaikan' &&
+          incoming().verificationStatus == 'Menunggu verifikasi' &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'proposedFullName', 'proposedSchoolId', 'proposedSchoolName',
+            'proposedEmploymentStatus', 'proposedMembershipStatus',
+            'proposedPhone', 'proposedEmail', 'proposedPhotoDataUrl',
+            'verificationStatus', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(updateId);
+    }
+
+    // 5. Confirmation Forms Archive (Admin Only)
+    match /confirmation_forms/{formId} {
+      allow get: if isAdmin() && isValidId(formId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(formId) && isValidConfirmationForm(incoming()) && incoming().createdBy == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(formId) && isValidConfirmationForm(incoming()) && incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(formId);
+    }
+
+    // 6. Organization Content (Public sees published only; Admin sees all)
+    match /organization_content/{contentId} {
+      allow get: if isValidId(contentId) && (existing().publicationStatus == 'published' || isAdmin());
+      allow list: if resource.data.publicationStatus == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(contentId) && isValidOrganizationContent(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(contentId) && isValidOrganizationContent(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(contentId);
+    }
+
+    // 7. Attendances (Duplicate-proof deterministic ID: activityId__memberId)
+    match /attendances/{attendanceId} {
+      allow get: if isValidId(attendanceId) && (isAdmin() || isVerifiedUser());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.submitterUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(attendanceId) &&
+        isValidAttendance(incoming()) &&
+        incoming().submitterUid == request.auth.uid &&
+        incoming().submittedAt == request.time &&
+        attendanceId == incoming().activityId + '__' + incoming().memberId &&
+        exists(/databases/$(database)/documents/organization_content/$(incoming().activityId)) &&
+        get(/databases/$(database)/documents/organization_content/$(incoming().activityId)).data.publicationStatus == 'published' &&
+        get(/databases/$(database)/documents/organization_content/$(incoming().activityId)).data.contentType == 'kegiatan' &&
+        exists(/databases/$(database)/documents/members/$(incoming().memberId));
+      allow update: if isAdmin() && isValidId(attendanceId) && isValidAttendance(incoming()) && incoming().submittedAt == existing().submittedAt;
+      allow delete: if isAdmin() && isValidId(attendanceId);
+    }
+
+    // 8. Attendance Signatures (Restricted to Admin and Owner)
+    match /attendance_signatures/{attendanceId} {
+      allow get: if isValidId(attendanceId) && (isAdmin() || (isVerifiedUser() && existing().submitterUid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(attendanceId) &&
+        isValidAttendanceSignature(incoming()) &&
+        incoming().attendanceId == attendanceId &&
+        incoming().submitterUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        attendanceId == incoming().activityId + '__' + incoming().memberId;
+      allow delete: if isAdmin() && isValidId(attendanceId);
+    }
+
+    // 9. Portal Settings
+    match /portal_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidPortalSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // 10. Documents
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(documentId) && isValidDocumentRecord(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(documentId) && isValidDocumentRecord(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(documentId);
+    }
+
+    // 11. Contact Messages
+    match /contact_messages/{messageId} {
+      allow get: if isValidId(messageId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(messageId) && isValidContactMessage(incoming());
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    // 12. Activity Logs (Append-only for Admins)
+    match /activity_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidActivityLog(incoming());
+    }
+
+    // 13. Admin Users
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming());
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 14. Workspace Sync Config (Admin Only)
+    match /workspace_sync_config/{configId} {
+      allow get: if isAdmin() && isValidId(configId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(configId) && isValidWorkspaceSyncConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // 15. Pending Sync Queue (Admin Only)
+    match /sync_queue/{queueId} {
+      allow get: if isAdmin() && isValidId(queueId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(queueId) && isValidSyncQueueItem(incoming()) && incoming().adminUid == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(queueId) && isValidSyncQueueItem(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(queueId);
+    }
+
+    // 16. Sync History (Append-only for Admins)
+    match /sync_history/{historyId} {
+      allow get: if isAdmin() && isValidId(historyId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(historyId) && isValidSyncHistoryItem(incoming());
+    }
+
+    // 17. Workspace Drive Documents (Admin Only — Internal docs isolated from public)
+    match /workspace_documents/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(docId) && isValidWorkspaceDocument(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidWorkspaceDocument(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // 18. Workspace Backups Metadata (Admin Only)
+    match /workspace_backups/{backupId} {
+      allow get: if isAdmin() && isValidId(backupId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(backupId) && isValidWorkspaceBackup(incoming());
+      allow delete: if isAdmin() && isValidId(backupId);
+    }
+
+    // 19. Member Profile Photos (Publicly viewable on directory; strictly owned writes or Admin)
+    match /member_photos/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+      allow create: if isValidId(memberId) &&
+        isValidMemberPhoto(incoming()) &&
+        incoming().memberId == memberId &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            incoming().updatedByUid == request.auth.uid &&
+            incoming().ownerUid == request.auth.uid &&
+            exists(/databases/$(database)/documents/members/$(memberId)) &&
+            get(/databases/$(database)/documents/members/$(memberId)).data.ownerUid == request.auth.uid
+          )
+        );
+      allow update: if isValidId(memberId) &&
+        isValidMemberPhoto(incoming()) &&
+        incoming().memberId == memberId &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            incoming().updatedByUid == request.auth.uid &&
+            incoming().ownerUid == request.auth.uid &&
+            (!('ownerUid' in existing()) || existing().ownerUid == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'dataUrl', 'mimeType', 'ownerUid', 'updatedByUid', 'updatedByLabel', 'updatedAt'
+            ]) &&
+            exists(/databases/$(database)/documents/members/$(memberId)) &&
+            get(/databases/$(database)/documents/members/$(memberId)).data.ownerUid == request.auth.uid
+          )
+        );
+      allow delete: if isValidId(memberId) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          exists(/databases/$(database)/documents/members/$(memberId)) &&
+          get(/databases/$(database)/documents/members/$(memberId)).data.ownerUid == request.auth.uid
+        )
+      );
+    }
+  }
+}

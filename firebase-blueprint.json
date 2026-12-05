@@ -1,0 +1,452 @@
+{
+  "entities": {
+    "MemberPublic": {
+      "title": "MemberPublic",
+      "description": "Public directory record of an MGMP Bahasa Indonesia SMA Kota Tangerang Selatan member (no personal phone/email PII).",
+      "type": "object",
+      "properties": {
+        "sourceNumber": { "type": "integer" },
+        "sourceName": { "type": "string", "maxLength": 200 },
+        "sourceSchool": { "type": "string", "maxLength": 200 },
+        "sourcePosition": { "type": "string", "maxLength": 100 },
+        "fullName": { "type": "string", "maxLength": 200 },
+        "schoolId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "positionName": { "type": "string", "maxLength": 100 },
+        "divisionName": { "type": "string", "maxLength": 150 },
+        "organizationStatus": { "type": "string", "maxLength": 80 },
+        "skPosition": { "type": "string", "maxLength": 150 },
+        "skSchool": { "type": "string", "maxLength": 200 },
+        "hasSourceConflict": { "type": "boolean" },
+        "employmentStatus": { "type": "string", "maxLength": 50 },
+        "membershipStatus": { "type": "string", "maxLength": 50 },
+        "verificationStatus": { "type": "string", "maxLength": 60 },
+        "isEmailAsName": { "type": "boolean" },
+        "isSchoolMissing": { "type": "boolean" },
+        "potentialDuplicate": { "type": "boolean" },
+        "dataOrigin": { "type": "string", "maxLength": 80 },
+        "photoDriveFileId": { "type": "string", "maxLength": 200 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sourceNumber", "sourceName", "sourceSchool", "sourcePosition", "fullName", "schoolId", "schoolName", "positionName", "verificationStatus", "createdAt", "updatedAt"]
+    },
+    "MemberPrivate": {
+      "title": "MemberPrivate",
+      "description": "Restricted PII record (phone, email, verification notes) accessible only to verified administrators.",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberId", "updatedAt"]
+    },
+    "School": {
+      "title": "School",
+      "description": "School entity grouped from official member source data.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "province": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 100 },
+        "district": { "type": "string", "maxLength": 100 },
+        "verificationStatus": { "type": "string", "maxLength": 60 },
+        "isUnidentified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolName", "province", "city", "verificationStatus", "isUnidentified", "createdAt", "updatedAt"]
+    },
+    "MembershipUpdate": {
+      "title": "MembershipUpdate",
+      "description": "Member data update submission awaiting administrator verification.",
+      "type": "object",
+      "properties": {
+        "submitterUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberName": { "type": "string", "maxLength": 200 },
+        "proposedFullName": { "type": "string", "maxLength": 200 },
+        "proposedSchoolId": { "type": "string", "maxLength": 128 },
+        "proposedSchoolName": { "type": "string", "maxLength": 200 },
+        "proposedPosition": { "type": "string", "maxLength": 100 },
+        "proposedDivisionName": { "type": "string", "maxLength": 150 },
+        "proposedOrganizationStatus": { "type": "string", "maxLength": 80 },
+        "proposedEmploymentStatus": { "type": "string", "maxLength": 50 },
+        "proposedMembershipStatus": { "type": "string", "maxLength": 50 },
+        "proposedPhone": { "type": "string", "maxLength": 40 },
+        "proposedEmail": { "type": "string", "maxLength": 200 },
+        "proposedPhotoDataUrl": { "type": "string", "maxLength": 150000 },
+        "verificationStatus": { "type": "string", "maxLength": 60 },
+        "verifiedBy": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["submitterUid", "memberId", "memberName", "proposedFullName", "proposedSchoolName", "verificationStatus", "createdAt", "updatedAt"]
+    },
+    "ConfirmationForm": {
+      "title": "ConfirmationForm",
+      "description": "Official school-based active member confirmation form archive.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "formNumber": { "type": "string", "maxLength": 100 },
+        "documentDate": { "type": "string", "maxLength": 80 },
+        "signatoryName": { "type": "string", "maxLength": 200 },
+        "signatoryNip": { "type": "string", "maxLength": 60 },
+        "secretaryName": { "type": "string", "maxLength": 200 },
+        "secretaryNip": { "type": "string", "maxLength": 60 },
+        "rowCount": { "type": "integer" },
+        "status": { "type": "string", "maxLength": 60 },
+        "driveFileId": { "type": "string", "maxLength": 200 },
+        "driveWebViewLink": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "schoolName", "formNumber", "documentDate", "secretaryName", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "OrganizationContent": {
+      "title": "OrganizationContent",
+      "description": "CMS content for profile, work programs, activities, news, and gallery.",
+      "type": "object",
+      "properties": {
+        "contentType": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 240 },
+        "content": { "type": "string", "maxLength": 15000 },
+        "category": { "type": "string", "maxLength": 100 },
+        "eventDate": { "type": "string", "maxLength": 60 },
+        "eventTime": { "type": "string", "maxLength": 60 },
+        "location": { "type": "string", "maxLength": 200 },
+        "picName": { "type": "string", "maxLength": 200 },
+        "goalText": { "type": "string", "maxLength": 1000 },
+        "author": { "type": "string", "maxLength": 150 },
+        "imageUrl": { "type": "string", "maxLength": 800 },
+        "attachmentUrl": { "type": "string", "maxLength": 800 },
+        "statusLabel": { "type": "string", "maxLength": 80 },
+        "publicationStatus": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contentType", "title", "content", "publicationStatus", "createdAt", "updatedAt"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Official activity attendance record linked to a published activity and registered member.",
+      "type": "object",
+      "properties": {
+        "activityId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activityTitle": { "type": "string", "maxLength": 240 },
+        "activityDate": { "type": "string", "maxLength": 60 },
+        "memberId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberName": { "type": "string", "maxLength": 200 },
+        "schoolId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "submitterUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activityId", "activityTitle", "memberId", "memberName", "schoolId", "schoolName", "status", "submitterUid", "submittedAt"]
+    },
+    "AttendanceSignature": {
+      "title": "AttendanceSignature",
+      "description": "Digital canvas signature associated with an attendance submission.",
+      "type": "object",
+      "properties": {
+        "attendanceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activityId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "submitterUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "signatureDataUrl": { "type": "string", "maxLength": 150000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["attendanceId", "activityId", "memberId", "submitterUid", "signatureDataUrl", "createdAt"]
+    },
+    "PortalSettings": {
+      "title": "PortalSettings",
+      "description": "Administrator-managed portal settings and organizational metadata.",
+      "type": "object",
+      "properties": {
+        "portalTitle": { "type": "string", "maxLength": 120 },
+        "organizationName": { "type": "string", "maxLength": 240 },
+        "secretariatAddress": { "type": "string", "maxLength": 400 },
+        "chairpersonName": { "type": "string", "maxLength": 200 },
+        "secretaryName": { "type": "string", "maxLength": 200 },
+        "treasurerName": { "type": "string", "maxLength": 200 },
+        "announcementBanner": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["portalTitle", "organizationName", "secretariatAddress", "updatedAt"]
+    },
+    "DocumentRecord": {
+      "title": "DocumentRecord",
+      "description": "Downloadable organization document metadata.",
+      "type": "object",
+      "properties": {
+        "documentName": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "storageUrl": { "type": "string", "maxLength": 800 },
+        "fileType": { "type": "string", "maxLength": 20 },
+        "fileSize": { "type": "string", "maxLength": 40 },
+        "uploadedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["documentName", "category", "storageUrl", "fileType", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Contact inquiry submitted by a verified user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "message", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit log of administrator changes.",
+      "type": "object",
+      "properties": {
+        "adminId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "maxLength": 200 },
+        "activityType": { "type": "string", "maxLength": 80 },
+        "affectedTable": { "type": "string", "maxLength": 80 },
+        "affectedRecord": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "activityTime": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminId", "adminEmail", "activityType", "affectedTable", "affectedRecord", "activityTime"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrator role record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "WorkspaceSyncConfig": {
+      "title": "WorkspaceSyncConfig",
+      "description": "Google Drive folder structure and master Google Spreadsheet configuration managed by administrators.",
+      "type": "object",
+      "properties": {
+        "rootFolderId": { "type": "string", "maxLength": 200 },
+        "rootFolderName": { "type": "string", "maxLength": 200 },
+        "rootFolderUrl": { "type": "string", "maxLength": 500 },
+        "folder01DatabaseId": { "type": "string", "maxLength": 200 },
+        "folder02ProfilId": { "type": "string", "maxLength": 200 },
+        "folder03ProposalId": { "type": "string", "maxLength": 200 },
+        "folder04KegiatanId": { "type": "string", "maxLength": 200 },
+        "folder05PublikasiId": { "type": "string", "maxLength": 200 },
+        "folder06SuratId": { "type": "string", "maxLength": 200 },
+        "folder07PerangkatId": { "type": "string", "maxLength": 200 },
+        "folder08ArsipId": { "type": "string", "maxLength": 200 },
+        "folderDirektoriAnggotaId": { "type": "string", "maxLength": 200 },
+        "folderDatabaseAnggotaId": { "type": "string", "maxLength": 200 },
+        "folderFotoProfilId": { "type": "string", "maxLength": 200 },
+        "folderDokumenAnggotaId": { "type": "string", "maxLength": 200 },
+        "folderFormulirResmiId": { "type": "string", "maxLength": 200 },
+        "folderArsipDataId": { "type": "string", "maxLength": 200 },
+        "folderBackupDatabaseId": { "type": "string", "maxLength": 200 },
+        "masterSpreadsheetId": { "type": "string", "maxLength": 200 },
+        "masterSpreadsheetUrl": { "type": "string", "maxLength": 500 },
+        "connectedEmail": { "type": "string", "maxLength": 200 },
+        "targetStorageEmail": { "type": "string", "maxLength": 200 },
+        "oldRootFolderId": { "type": "string", "maxLength": 200 },
+        "oldConnectedEmail": { "type": "string", "maxLength": 200 },
+        "migrationStatus": { "type": "string", "maxLength": 80 },
+        "lastMigratedAt": { "type": "string", "maxLength": 80 },
+        "migrationSummary": { "type": "string", "maxLength": 500 },
+        "lastSyncedAt": { "type": "string", "maxLength": 80 },
+        "lastSyncedSummary": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rootFolderId", "rootFolderName", "masterSpreadsheetId", "updatedBy", "updatedAt"]
+    },
+    "SyncQueueItem": {
+      "title": "SyncQueueItem",
+      "description": "Pending portal change awaiting manual administrator synchronization to Google Sheets.",
+      "type": "object",
+      "properties": {
+        "entityType": { "type": "string", "maxLength": 40 },
+        "entityId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "maxLength": 20 },
+        "title": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "maxLength": 20 },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entityType", "entityId", "action", "title", "status", "adminUid", "adminEmail", "createdAt", "updatedAt"]
+    },
+    "SyncHistoryItem": {
+      "title": "SyncHistoryItem",
+      "description": "Append-only synchronization and backup history log for Google Drive & Sheets.",
+      "type": "object",
+      "properties": {
+        "operationType": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "maxLength": 20 },
+        "itemCount": { "type": "integer" },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["operationType", "status", "itemCount", "summary", "adminUid", "adminEmail", "createdAt"]
+    },
+    "WorkspaceDocument": {
+      "title": "WorkspaceDocument",
+      "description": "Drive document metadata categorized into the 8 Rumah Aksara subfolders with Internal/Publik isolation.",
+      "type": "object",
+      "properties": {
+        "documentName": { "type": "string", "maxLength": 240 },
+        "folderKey": { "type": "string", "maxLength": 60 },
+        "folderName": { "type": "string", "maxLength": 100 },
+        "visibility": { "type": "string", "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "driveFileId": { "type": "string", "maxLength": 200 },
+        "driveWebViewLink": { "type": "string", "maxLength": 500 },
+        "publicDocumentId": { "type": "string", "maxLength": 128 },
+        "mimeType": { "type": "string", "maxLength": 160 },
+        "fileSize": { "type": "string", "maxLength": 40 },
+        "uploadedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["documentName", "folderKey", "folderName", "visibility", "driveFileId", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "WorkspaceBackup": {
+      "title": "WorkspaceBackup",
+      "description": "Metadata record of portal data snapshot stored in Google Drive archive folder.",
+      "type": "object",
+      "properties": {
+        "backupName": { "type": "string", "maxLength": 240 },
+        "driveFileId": { "type": "string", "maxLength": 200 },
+        "driveWebViewLink": { "type": "string", "maxLength": 500 },
+        "folderName": { "type": "string", "maxLength": 100 },
+        "memberCount": { "type": "integer" },
+        "schoolCount": { "type": "integer" },
+        "contentCount": { "type": "integer" },
+        "createdBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["backupName", "driveFileId", "folderName", "memberCount", "schoolCount", "contentCount", "createdBy", "createdAt"]
+    },
+    "MemberPhoto": {
+      "title": "MemberPhoto",
+      "description": "Profile photo data URI and Drive metadata linked to a member record (PII-free).",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dataUrl": { "type": "string", "maxLength": 150000 },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "driveFileId": { "type": "string", "maxLength": 200 },
+        "driveWebViewLink": { "type": "string", "maxLength": 500 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedByLabel": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberId", "dataUrl", "mimeType", "updatedByUid", "updatedByLabel", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/MemberPublic" },
+      "description": "Public directory of MGMP members without personal contact PII."
+    },
+    "/members_private/{memberId}": {
+      "schema": { "$ref": "#/entities/MemberPrivate" },
+      "description": "Private member phone/email/notes accessible only to admins."
+    },
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "Schools associated with MGMP Bahasa Indonesia SMA Kota Tangerang Selatan."
+    },
+    "/membership_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/MembershipUpdate" },
+      "description": "Pending and reviewed member data update submissions."
+    },
+    "/confirmation_forms/{formId}": {
+      "schema": { "$ref": "#/entities/ConfirmationForm" },
+      "description": "Archived school-level confirmation forms."
+    },
+    "/organization_content/{contentId}": {
+      "schema": { "$ref": "#/entities/OrganizationContent" },
+      "description": "Official organization profile, programs, activities, news, and gallery items."
+    },
+    "/attendances/{attendanceId}": {
+      "schema": { "$ref": "#/entities/Attendance" },
+      "description": "Digital attendance submissions per official activity."
+    },
+    "/attendance_signatures/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceSignature" },
+      "description": "Digital signature images linked to attendance submissions."
+    },
+    "/portal_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PortalSettings" },
+      "description": "Administrator portal configuration."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/DocumentRecord" },
+      "description": "Official downloadable documents."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact messages sent from the portal."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Administrator audit trail."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator allowlist."
+    },
+    "/workspace_sync_config/{configId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSyncConfig" },
+      "description": "Admin-only Google Drive and Sheets folder/spreadsheet IDs."
+    },
+    "/sync_queue/{queueId}": {
+      "schema": { "$ref": "#/entities/SyncQueueItem" },
+      "description": "Admin-only pending manual synchronization queue."
+    },
+    "/sync_history/{historyId}": {
+      "schema": { "$ref": "#/entities/SyncHistoryItem" },
+      "description": "Admin-only Google Workspace synchronization history log."
+    },
+    "/workspace_documents/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceDocument" },
+      "description": "Admin-only categorized Drive documents with Internal/Publik access isolation."
+    },
+    "/workspace_backups/{backupId}": {
+      "schema": { "$ref": "#/entities/WorkspaceBackup" },
+      "description": "Admin-only metadata of Drive JSON backups."
+    },
+    "/member_photos/{memberId}": {
+      "schema": { "$ref": "#/entities/MemberPhoto" },
+      "description": "Member profile photos publicly viewable in the directory and writable only by the bound member owner or administrators."
+    }
+  }
+}
