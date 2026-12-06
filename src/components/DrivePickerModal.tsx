@@ -47,29 +47,29 @@ export function DrivePickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-3 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
     >
       <div className="w-full max-w-2xl overflow-hidden rounded-[1.5rem] border border-[#E5DEC9] bg-[#F8F5ED] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E5DEC9] bg-[#172B46] px-6 py-4 text-[#F8F5ED]">
-          <div className="flex items-center gap-3">
-            <FolderOpen className="size-5 text-[#C6A46A]" />
-            <h2 className="font-serif text-xl">{title}</h2>
+        <div className="flex items-center justify-between gap-3 border-b border-[#E5DEC9] bg-[#172B46] px-4 py-3.5 text-[#F8F5ED] sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <FolderOpen className="size-5 shrink-0 text-[#C6A46A]" />
+            <h2 className="truncate font-serif text-lg sm:text-xl">{title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup jendela Google Drive"
-            className="grid size-9 place-items-center rounded-full border border-white/20 text-[#F8F5ED] hover:bg-white/10"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 text-[#F8F5ED] hover:bg-white/10"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="max-h-[82dvh] overflow-y-auto p-4 sm:p-6">
           {!driveAccessToken ? (
-            <div className="rounded-2xl border border-[#E5DEC9] bg-white p-6 text-center">
+            <div className="rounded-2xl border border-[#E5DEC9] bg-white p-5 text-center sm:p-6">
               <p className="font-serif text-lg text-[#172B46]">
                 Hubungkan Akun Google Drive Terlebih Dahulu
               </p>
@@ -111,7 +111,7 @@ export function DrivePickerModal({
                     return (
                       <div
                         key={file.id}
-                        className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-[#F8F5ED]/60"
+                        className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#F8F5ED]/60"
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           {isSheet ? (
@@ -133,7 +133,7 @@ export function DrivePickerModal({
                         <button
                           type="button"
                           onClick={() => onSelectFile(file, driveAccessToken)}
-                          className="shrink-0 rounded-full bg-[#172B46] px-4 py-1.5 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
+                          className="inline-flex min-h-[40px] shrink-0 items-center rounded-full bg-[#172B46] px-4 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
                         >
                           Pilih
                         </button>

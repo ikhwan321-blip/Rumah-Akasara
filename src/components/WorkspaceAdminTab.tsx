@@ -1062,15 +1062,15 @@ export function WorkspaceAdminTab() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-6 sm:space-y-8">
       {/* 1. Connection & Session Status */}
-      <section className="glass-panel-solid rounded-[1.5rem] p-6">
+      <section className="glass-panel-solid rounded-[1.5rem] p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-4 border-b border-[#E5DEC9] pb-5 lg:flex-row lg:items-center">
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C66B4E]">
               Integrasi Google Drive &amp; Google Sheets Resmi
             </p>
-            <h2 className="mt-1 font-serif text-2xl text-[#172B46]">
+            <h2 className="mt-1 font-serif text-xl text-[#172B46] sm:text-2xl">
               Pusat Sinkronisasi &amp; Arsip Google Workspace
             </h2>
             <p className="mt-1 text-xs leading-6 text-[#5C6575]">
@@ -1156,13 +1156,13 @@ export function WorkspaceAdminTab() {
       </section>
 
       {/* 1B. Pemindahan & Migrasi Penyimpanan Google Drive Resmi */}
-      <section className="glass-panel-cream rounded-[1.5rem] border-[#C6A46A]/60 p-6">
+      <section className="glass-panel-cream rounded-[1.5rem] border-[#C6A46A]/60 p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-4 border-b border-[#E5DEC9] pb-4 lg:flex-row lg:items-center">
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8C4A32]">
               Pemindahan Akun Penyimpanan Google Drive
             </p>
-            <h3 className="mt-1 flex items-center gap-2 font-serif text-xl text-[#172B46]">
+            <h3 className="mt-1 flex flex-wrap items-center gap-2 break-words font-serif text-xl text-[#172B46]">
               <FolderSync className="size-5 text-[#C66B4E]" />
               Migrasi Aman ke {targetStorageEmail}
             </h3>
@@ -1667,10 +1667,10 @@ export function WorkspaceAdminTab() {
       </section>
 
       {/* 4. Document Upload & Subfolder Explorer */}
-      <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <form
           onSubmit={handleUploadDocument}
-          className="glass-panel-solid space-y-3 rounded-[1.5rem] p-6"
+          className="glass-panel-solid min-w-0 space-y-3 rounded-[1.5rem] p-4 sm:p-6"
         >
           <div className="flex items-center gap-2">
             <Upload className="size-4 text-[#C66B4E]" />
@@ -2003,11 +2003,11 @@ export function WorkspaceAdminTab() {
       {/* Confirmation Modal */}
       {confirmAction && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="glass-panel-solid w-full max-w-md rounded-2xl p-6 shadow-2xl">
+          <div className="glass-panel-solid w-full max-w-md rounded-2xl p-4 shadow-2xl sm:p-6">
             <h3 className="font-serif text-xl text-[#172B46]">
               {confirmAction.kind === 'init'
                 ? 'Inisialisasi Struktur Google Drive'

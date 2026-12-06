@@ -280,13 +280,13 @@ export function MemberUpdatePage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream rounded-[1.5rem] p-6 md:p-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream rounded-[1.5rem] p-5 sm:p-6 md:p-8">
         <div className="max-w-3xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Pemutakhiran Data Anggota
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Formulir Pemutakhiran Data Mandiri
           </h1>
           <p className="mt-3 text-sm leading-7 text-[#5C6575]">
@@ -304,11 +304,11 @@ export function MemberUpdatePage() {
         </div>
       )}
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.15fr_.85fr]">
+      <div className="mt-8 grid gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-[1.15fr_.85fr]">
         {/* Form Card */}
         <form
           onSubmit={handleSubmit}
-          className="glass-panel-solid space-y-5 rounded-[1.5rem] p-6 md:p-8"
+          className="glass-panel-solid min-w-0 space-y-5 rounded-[1.5rem] p-5 sm:p-6 md:p-8"
         >
           {!user && (
             <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED] p-5 sm:flex-row sm:items-center">
@@ -325,14 +325,14 @@ export function MemberUpdatePage() {
           )}
 
           {editingUpdateId && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#C6A46A] bg-[#EFE9D9] p-3 text-xs text-[#172B46]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6A46A] bg-[#EFE9D9] p-3 text-xs text-[#172B46]">
               <span>
                 Anda sedang memperbaiki pengajuan yang berstatus <strong>Perlu perbaikan</strong>.
               </span>
               <button
                 type="button"
                 onClick={() => setEditingUpdateId(null)}
-                className="font-bold text-[#8C4A32] hover:underline"
+                className="min-h-[36px] font-bold text-[#8C4A32] hover:underline"
               >
                 Batal Edit
               </button>
@@ -348,7 +348,7 @@ export function MemberUpdatePage() {
               value={selectedMemberId}
               disabled={Boolean(editingUpdateId)}
               onChange={(e) => setSelectedMemberId(e.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] disabled:opacity-60"
+              className="mt-2 min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] disabled:opacity-60"
             >
               <option value="">-- Pilih nama anggota dari basis data --</option>
               {members.map((m) => (

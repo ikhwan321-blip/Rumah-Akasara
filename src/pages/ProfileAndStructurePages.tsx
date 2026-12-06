@@ -37,21 +37,21 @@ export function ProfilePage() {
     portalSettings?.secretaryName || OFFICIAL_ORG_IDENTITY.defaultSecretaryName;
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream rounded-[1.5rem] p-6 md:p-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream rounded-[1.5rem] p-5 sm:p-6 md:p-8">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
           Profil Organisasi
         </p>
-        <h1 className="mt-3 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+        <h1 className="fluid-page-title mt-3 font-serif font-semibold text-[#172B46]">
           {OFFICIAL_ORG_IDENTITY.organizationShort}
         </h1>
-        <p className="mt-4 max-w-3xl text-base leading-8 text-[#5C6575]">
+        <p className="mt-4 max-w-3xl text-sm leading-7 text-[#5C6575] sm:text-base sm:leading-8">
           {OFFICIAL_ORG_IDENTITY.provinceGov} · {OFFICIAL_ORG_IDENTITY.department}
         </p>
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_.9fr]">
-        <div className="glass-panel-solid space-y-6 rounded-[1.5rem] p-7 md:p-9">
+      <div className="mt-8 grid gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-[1.1fr_.9fr]">
+        <div className="glass-panel-solid min-w-0 space-y-6 rounded-[1.5rem] p-5 sm:p-7 md:p-9">
           <div>
             <h2 className="font-serif text-2xl text-[#172B46]">Identitas &amp; Ruang Lingkup</h2>
             <dl className="mt-5 divide-y divide-[#E5DEC9] text-sm">
@@ -301,16 +301,16 @@ export function StructurePage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-        <div>
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-5 sm:p-6 md:flex-row md:items-end md:p-8">
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Struktur Organisasi
           </p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-3 font-serif font-semibold text-[#172B46]">
             Susunan Pengurus &amp; Keanggotaan
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-[#5C6575]">
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575] sm:text-base">
             Disusun berdasarkan Lampiran SK Kepala KCD Pendidikan dan Kebudayaan Provinsi Banten
             Masa Bakti 2026–2029 ({OFFICIAL_SK_2026_2029.date}) dan daftar anggota resmi MGMP
             Bahasa Indonesia SMA Kota Tangerang Selatan.
@@ -318,7 +318,7 @@ export function StructurePage() {
         </div>
         <Link
           to="/direktori"
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED]"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED]"
         >
           Lihat Seluruh Anggota ({members.length}) <ArrowRight className="size-3.5" />
         </Link>

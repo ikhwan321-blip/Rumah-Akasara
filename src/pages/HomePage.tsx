@@ -1,794 +1,560 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowLeft,
   ArrowRight,
-  BookOpen,
   Building2,
   CalendarDays,
-  ClipboardCheck,
-  Download,
-  FileSpreadsheet,
+  ChevronRight,
   FileText,
-  FolderArchive,
-  GraduationCap,
   MapPin,
+  Newspaper,
   PenLine,
   UserCheck,
   Users,
 } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
-import { MemberAvatar } from '../components/MemberAvatar';
 import {
-  buildSchoolGoogleMapsUrl,
+  HOME_PANELS_META,
+  HomeDashboardPanelContent,
+  type HomePanelId,
+} from '../components/HomeDashboardPanels';
+import {
   buildSecretariatGoogleMapsUrl,
   OFFICIAL_ORG_IDENTITY,
+  OFFICIAL_SK_2026_2029,
   resolveSecretariatAddress,
 } from '../lib/officialSeedData';
 
-const ARCHIVE_IMAGE = '/src/assets/images/aksara_literasi_archive_1795830838765.jpg';
-
-const PROGRAM_HIGHLIGHTS = [
-  {
-    code: '01',
-    category: 'Kurikulum & Asesmen',
-    title: 'Bedah Soal TKA & Pengembangan Kurikulum',
-    description:
-      'Kajian instrumen asesmen literasi membaca, penyelarasan perangkat ajar Kurikulum Merdeka, serta penguatan kompetensi pedagogik guru Bahasa Indonesia SMA.',
-    to: '/program',
-    cta: 'Lihat Program Kerja',
-    icon: GraduationCap,
-  },
-  {
-    code: '02',
-    category: 'Basis Data Anggota',
-    title: 'Direktori Anggota & Pemetaan Sekolah',
-    description:
-      'Basis data resmi 102 guru Bahasa Indonesia SMA negeri dan swasta se-Kota Tangerang Selatan lengkap dengan struktur bidang dan tautan lokasi sekolah.',
-    to: '/direktori',
-    cta: 'Jelajahi Direktori',
-    icon: Users,
-  },
-  {
-    code: '03',
-    category: 'Presensi Pertemuan',
-    title: 'Kehadiran Digital Kegiatan',
-    description:
-      'Sistem pencatatan kehadiran peserta musyawarah, lokakarya, dan forum ilmiah MGMP secara daring yang terintegrasi langsung dengan rekapitulasi sekretariat.',
-    to: '/kehadiran',
-    cta: 'Isi Kehadiran Digital',
-    icon: UserCheck,
-  },
-  {
-    code: '04',
-    category: 'Administrasi & Tata Persuratan',
-    title: 'Pusat Arsip & Formulir Resmi A4',
-    description:
-      'Layanan unduh SK kepengurusan, program kerja, serta generator formulir konfirmasi keaktifan resmi ber-kop Dinas Pendidikan dan Kebudayaan Provinsi Banten.',
-    to: '/formulir-keaktifan',
-    cta: 'Buka Formulir & Arsip',
-    icon: FolderArchive,
-  },
-] as const;
+const VALID_PANEL_IDS = new Set<HomePanelId>(HOME_PANELS_META.map((p) => p.id));
 
 export function HomePage() {
-  const { members, schools, contentItems, documents, portalSettings, isUsingSeedFallback } =
-    usePortal();
+  const {
+    members,
+    schools,
+    contentItems,
+    documents,
+    portalSettings,
+    isUsingSeedFallback,
+    loadingData,
+  } = usePortal();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const stats = useMemo(() => {
+  const rawPanel = searchParams.get('panel') as HomePanelId | null;
+  const activePanel: HomePanelId | null =
+    rawPanel && VALID_PANEL_IDS.has(rawPanel) ? rawPanel : null;
+
+  const openPanel = (panelId: HomePanelId) => {
+    setSearchParams({ panel: panelId });
+  };
+
+  const closePanel = () => {
+    setSearchParams({});
+  };
+
+  const counts = useMemo(() => {
     const verifiedCount = members.filter((m) => m.verificationStatus === 'Disetujui').length;
     const identifiedSchools = schools.filter((s) => !s.isUnidentified).length;
-    return [
-      {
-        label: 'Entri anggota tercatat',
-        value: members.length,
-        note: isUsingSeedFallback
-          ? 'Sumber PDF Daftar Anggota (102 entri)'
-          : 'Tersinkron dengan basis data',
-        to: '/direktori',
-        ariaLabel: `Buka Direktori Anggota (${members.length} entri anggota tercatat)`,
-      },
-      {
-        label: 'Nama terverifikasi',
-        value: verifiedCount,
-        note: 'Terverifikasi pengurus',
-        to: '/admin?tab=verifikasi',
-        ariaLabel: `Buka Panel Verifikasi Anggota (${verifiedCount} nama terverifikasi)`,
-      },
-      {
-        label: 'Sekolah teridentifikasi',
-        value: identifiedSchools,
-        note: 'Satuan pendidikan sumber PDF',
-        to: '/sekolah?category=IDENTIFIED',
-        ariaLabel: `Buka Data Sekolah (${identifiedSchools} sekolah teridentifikasi)`,
-      },
-      {
-        label: 'Dokumen & formulir resmi',
-        value: documents.length,
-        note: 'Siap unduh dan cetak A4',
-        to: '/unduhan',
-        ariaLabel: `Buka Dokumen & Formulir Resmi (${documents.length} dokumen tersedia)`,
-      },
-    ];
-  }, [members, schools, documents, isUsingSeedFallback]);
+    const activitiesCount = contentItems.filter((c) => c.contentType === 'kegiatan').length;
+    const newsCount = contentItems.filter((c) => c.contentType === 'berita').length;
+    const galleryCount = contentItems.filter(
+      (c) => c.contentType === 'dokumentasi' || (c.contentType === 'kegiatan' && Boolean(c.imageUrl))
+    ).length;
+    const materialDocsCount = documents.filter((d) => d.category === 'Materi kegiatan').length;
 
-  const publishedActivitiesAndNews = useMemo(
+    return {
+      totalMembers: members.length,
+      verifiedCount,
+      identifiedSchools,
+      documentsCount: documents.length,
+      activitiesCount,
+      newsCount,
+      galleryCount,
+      materialDocsCount,
+    };
+  }, [members, schools, contentItems, documents]);
+
+  const panelSummaryById: Record<HomePanelId, string> = useMemo(
+    () => ({
+      direktori: `${counts.totalMembers} anggota · ${counts.identifiedSchools} sekolah`,
+      program: `11 program inti · ${counts.activitiesCount} agenda terbit`,
+      perangkat: `${counts.materialDocsCount} berkas materi · Referensi EYD V & CP`,
+      proposal: `${counts.documentsCount} dokumen resmi · Formulir A4`,
+      berita:
+        counts.newsCount > 0
+          ? `${counts.newsCount} warta & pengumuman terbit`
+          : 'Pengumuman resmi & status arsip',
+      dokumentasi: `${counts.galleryCount + 1} arsip foto & dokumentasi`,
+      profil: `Masa Bakti 2026–2029 · Sekretariat Tangsel`,
+    }),
+    [counts]
+  );
+
+  const latestNewsOrActivity = useMemo(
     () =>
-      contentItems.filter(
-        (c) => c.contentType === 'kegiatan' || c.contentType === 'berita'
-      ),
+      contentItems.find((c) => c.contentType === 'berita' || c.contentType === 'kegiatan') || null,
     [contentItems]
   );
 
-  const previewMembers = useMemo(() => members.slice(0, 4), [members]);
-
-  const chairDisplay =
-    portalSettings?.chairpersonName || OFFICIAL_ORG_IDENTITY.defaultChairName;
-  const secretaryDisplay =
-    portalSettings?.secretaryName || OFFICIAL_ORG_IDENTITY.defaultSecretaryName;
-
-  const chairMember = useMemo(
-    () => members.find((m) => m.positionName === 'Ketua') || null,
-    [members]
-  );
-  const secretaryMember = useMemo(
-    () => members.find((m) => m.positionName === 'Sekretaris') || null,
-    [members]
+  const activePanelMeta = useMemo(
+    () => HOME_PANELS_META.find((p) => p.id === activePanel) || null,
+    [activePanel]
   );
 
   const secretariatAddress = resolveSecretariatAddress(portalSettings?.secretariatAddress);
   const secretariatMapsUrl = buildSecretariatGoogleMapsUrl(portalSettings?.secretariatAddress);
 
   return (
-    <div className="overflow-x-hidden">
-      {/* HERO TRANSPARAN OVER PERMANENT FIXED PHOTO BACKGROUND */}
-      <section className="relative min-h-[540px] text-[#F8F5ED] sm:min-h-[600px] lg:min-h-[650px]">
-        {/* Gradasi gelap terarah: pekat di sisi kiri untuk teks, jernih di tengah-kanan agar wajah guru terlihat jelas */}
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1728]/92 via-[#13253F]/62 to-transparent sm:via-[#13253F]/44 lg:via-[#13253F]/36"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1728]/55 via-transparent to-[#0B1728]/20"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#C6A46A] via-[#E5C895]/80 to-transparent"
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 mx-auto flex min-h-[540px] max-w-[1360px] items-center px-5 py-14 sm:min-h-[600px] lg:min-h-[650px] lg:px-10 lg:py-20">
-          <div className="max-w-xl">
-            <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#E5C895] drop-shadow-xs">
-              <span className="h-px w-7 bg-[#C6A46A]" aria-hidden="true" />
-              PORTAL RESMI · {OFFICIAL_ORG_IDENTITY.organizationShort}
-            </p>
-
-            <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.06] tracking-[-0.02em] text-white drop-shadow-md sm:text-5xl lg:text-6xl [text-wrap:balance]">
-              RUMAH AKSARA
-            </h1>
-
-            <p className="mt-3.5 text-base font-medium leading-relaxed text-[#F1F5F9] drop-shadow-xs sm:text-xl">
-              Portal MGMP Bahasa Indonesia SMA Kota Tangerang Selatan
-            </p>
-
-            <p className="mt-2 font-serif text-sm italic tracking-wide text-[#E5C895] sm:text-base">
-              “Menembus Batas Literasi, Menggerakkan Generasi”
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <Link
-                to="/direktori"
-                className="inline-flex h-12 items-center gap-2.5 rounded-xl bg-[#C6A46A] px-6 text-sm font-bold text-[#0E1C30] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E5C895]"
-              >
-                Jelajahi Direktori Anggota
-                <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                to="/kehadiran"
-                className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-white/40 bg-[#0E1C30]/60 px-6 text-sm font-semibold text-white backdrop-blur-md transition-colors duration-200 hover:border-[#E5C895] hover:bg-[#172B46]/85"
-              >
-                <UserCheck className="size-4 text-[#E5C895]" />
-                Kehadiran Digital
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* KONTEN GLASSMORPHISM DI ATAS BACKGROUND FOTO PERMANEN */}
-      <div className="relative z-10 space-y-12 bg-[#0E1C30]/28 pb-16 pt-8 lg:space-y-16 lg:pb-20">
-        {/* PANEL STATISTIK INSTITUSI */}
-        <section className="mx-auto max-w-[1360px] px-5 lg:px-10">
-          <nav
-            aria-label="Pintasan statistik portal"
-            className="glass-panel-cream grid grid-cols-2 divide-x divide-y divide-[#172B46]/10 overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-y-0"
+    <div className="min-w-0 overflow-x-clip">
+      <AnimatePresence mode="wait" initial={false}>
+        {activePanel && activePanelMeta ? (
+          <motion.section
+            key={`panel-${activePanel}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-[1360px] px-4 py-6 sm:px-5 sm:py-8 lg:px-10 lg:py-10"
           >
-            {stats.map((stat) => (
-              <Link
-                key={stat.label}
-                to={stat.to}
-                aria-label={stat.ariaLabel}
-                className="group relative block p-5 transition-all duration-200 hover:bg-white/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#172B46] md:p-7"
-              >
-                <span
-                  className="pointer-events-none absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-[#C6A46A] transition-transform duration-300 ease-out group-hover:scale-x-100"
-                  aria-hidden="true"
-                />
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-serif text-3xl font-semibold tracking-tight text-[#172B46] tabular-nums md:text-4xl">
-                    {stat.value}
-                  </p>
-                  <ArrowRight
-                    className="mt-1 size-4 text-[#8C6D3B] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#172B46]"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="mt-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#172B46]">
-                  {stat.label}
-                </p>
-                <p className="mt-1 text-xs text-[#475569]">{stat.note}</p>
-              </Link>
-            ))}
-          </nav>
-        </section>
-
-        {/* 01. PROFIL & SAMBUTAN SINGKAT ORGANISASI */}
-        <section className="mx-auto max-w-[1360px] px-5 lg:px-10">
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch">
-            <div className="glass-panel flex flex-col justify-between rounded-[1.5rem] p-7 md:p-9 lg:col-span-7">
-              <div>
-                <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A7437]">
-                  <span className="h-px w-6 bg-[#C6A46A]" aria-hidden="true" />
-                  01 · Profil &amp; Sambutan Organisasi
-                </p>
-                <h2 className="mt-3 font-serif text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-[#172B46] sm:text-4xl [text-wrap:balance]">
-                  Wadah resmi kolaborasi, mutu pembelajaran, dan tata kelola guru Bahasa Indonesia SMA.
-                </h2>
-                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#334155] sm:text-base">
-                  Rumah Aksara menghimpun 102 pendidik Bahasa Indonesia SMA se-Kota Tangerang Selatan
-                  di bawah naungan {OFFICIAL_ORG_IDENTITY.department}{' '}
-                  {OFFICIAL_ORG_IDENTITY.provinceGov}. Portal ini memusatkan direktori anggota,
-                  pemetaan satuan pendidikan, presensi kegiatan, pemutakhiran data mandiri, hingga
-                  layanan persuratan dan arsip resmi MGMP.
-                </p>
-
-                <div className="mt-7 grid gap-4 sm:grid-cols-2">
-                  <div className="flex items-center gap-4 rounded-xl border border-[#172B46]/10 bg-white/75 p-4">
-                    <MemberAvatar
-                      memberId={chairMember?.id || 'chair'}
-                      fullName={chairDisplay}
-                      photoUrl={chairMember?.photoUrl}
-                      size="md"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9A7437]">
-                        Ketua MGMP
-                      </p>
-                      <p className="mt-0.5 truncate font-serif text-base font-semibold text-[#172B46]">
-                        {chairDisplay}
-                      </p>
-                      <p className="text-xs text-[#475569]">
-                        Periode 2026–2029 · SMAN 6 Tangerang Selatan
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 rounded-xl border border-[#172B46]/10 bg-white/75 p-4">
-                    <MemberAvatar
-                      memberId={secretaryMember?.id || 'secretary'}
-                      fullName={secretaryDisplay}
-                      photoUrl={secretaryMember?.photoUrl}
-                      size="md"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9A7437]">
-                        Sekretaris MGMP
-                      </p>
-                      <p className="mt-0.5 truncate font-serif text-base font-semibold text-[#172B46]">
-                        {secretaryDisplay}
-                      </p>
-                      <p className="text-xs text-[#475569]">
-                        Periode 2026–2029 · SMAN 10 Tangerang Selatan
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-6 border-t border-[#172B46]/10 pt-5 text-sm font-semibold">
-                <Link
-                  to="/profil"
-                  className="inline-flex items-center gap-2 text-[#172B46] transition-colors hover:text-[#9A7437]"
-                >
-                  Baca Visi, Misi &amp; Profil Lengkap
-                  <ArrowRight className="size-4" />
-                </Link>
-                <Link
-                  to="/struktur"
-                  className="inline-flex items-center gap-2 text-[#475569] transition-colors hover:text-[#172B46]"
-                >
-                  Struktur Kepengurusan 2026–2029
-                  <ArrowRight className="size-4" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-5 lg:col-span-5">
-              <div className="glass-panel-navy rounded-[1.5rem] p-7 text-white">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E5C895]">
-                  {OFFICIAL_ORG_IDENTITY.secretariatTitle}
-                </p>
-                <h3 className="mt-2.5 font-serif text-2xl font-semibold leading-snug text-white">
-                  {OFFICIAL_ORG_IDENTITY.secretariatSchool}
-                </h3>
-                <p className="mt-1 text-xs text-[#CBD5E1]">
-                  {OFFICIAL_ORG_IDENTITY.provinceGov} · {OFFICIAL_ORG_IDENTITY.department}
-                </p>
-                <a
-                  href={secretariatMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group mt-4 inline-flex items-start gap-2.5 text-xs leading-relaxed text-[#E2E8F0] transition-colors hover:text-white"
-                >
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-[#C6A46A]" />
-                  <span className="decoration-[#C6A46A] underline-offset-4 group-hover:underline">
-                    {secretariatAddress}
-                  </span>
-                </a>
-                <div className="mt-6 flex flex-wrap gap-4 border-t border-white/15 pt-4 text-xs font-semibold">
-                  <Link
-                    to="/kontak"
-                    className="inline-flex items-center gap-1.5 text-[#E5C895] hover:text-white"
+            {/* Sticky/Top Navigation Return Bar */}
+            <div className="glass-panel-navy mb-5 rounded-[1.25rem] p-4 text-[#F8F5ED] sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={closePanel}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C6A46A] px-4 text-xs font-bold text-[#0E1C30] transition-colors hover:bg-[#E5C895] active:scale-[0.98]"
                   >
-                    Hubungi Sekretariat <ArrowRight className="size-3.5" />
-                  </Link>
-                </div>
-              </div>
-
-              <div className="glass-panel-cream flex-1 rounded-[1.5rem] p-6">
-                <div className="flex items-center justify-between border-b border-[#172B46]/10 pb-3.5">
-                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#172B46]">
-                    Tautan Kelembagaan
-                  </span>
-                  <BookOpen className="size-4 text-[#9A7437]" />
-                </div>
-                <div className="mt-3 divide-y divide-[#172B46]/10 text-sm font-medium">
-                  <Link
-                    to="/profil"
-                    className="flex items-center justify-between py-3 text-[#172B46] transition-colors hover:text-[#9A7437]"
-                  >
-                    <span>Profil &amp; Visi Misi Organisasi</span>
-                    <ArrowRight className="size-4 text-[#64748B]" />
-                  </Link>
-                  <Link
-                    to="/struktur"
-                    className="flex items-center justify-between py-3 text-[#172B46] transition-colors hover:text-[#9A7437]"
-                  >
-                    <span>Struktur Kepengurusan</span>
-                    <ArrowRight className="size-4 text-[#64748B]" />
-                  </Link>
-                  <Link
-                    to="/program"
-                    className="flex items-center justify-between py-3 text-[#172B46] transition-colors hover:text-[#9A7437]"
-                  >
-                    <span>Program Kerja MGMP</span>
-                    <ArrowRight className="size-4 text-[#64748B]" />
-                  </Link>
-                  <Link
-                    to="/sekolah"
-                    className="flex items-center justify-between pt-3 text-[#172B46] transition-colors hover:text-[#9A7437]"
-                  >
-                    <span>Direktori Satuan Pendidikan SMA</span>
-                    <ArrowRight className="size-4 text-[#64748B]" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 02. SOROTAN PROGRAM & LAYANAN UTAMA */}
-        <section className="mx-auto max-w-[1360px] px-5 lg:px-10">
-          <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-            <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A7437]">
-                <span className="h-px w-6 bg-[#C6A46A]" aria-hidden="true" />
-                02 · Program &amp; Layanan Utama
-              </p>
-              <h2 className="mt-2 font-serif text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-[#172B46] sm:text-4xl [text-wrap:balance]">
-                Pilar kerja peningkatan mutu literasi dan layanan administrasi digital.
-              </h2>
-            </div>
-            <Link
-              to="/program"
-              className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#172B46] transition-colors hover:text-[#9A7437]"
-            >
-              Seluruh Program Kerja <ArrowRight className="size-4" />
-            </Link>
-          </div>
-
-          <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {PROGRAM_HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <article
-                  key={item.code}
-                  className="glass-panel group flex flex-col justify-between rounded-2xl p-6 transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/92"
-                >
-                  <div>
-                    <div className="flex items-center justify-between border-b border-[#172B46]/10 pb-4">
-                      <span className="font-mono text-xs font-semibold text-[#9A7437] tabular-nums">
-                        {item.code} · {item.category}
-                      </span>
-                      <Icon className="size-5 text-[#172B46]" aria-hidden="true" />
-                    </div>
-                    <h3 className="mt-5 font-serif text-xl font-semibold leading-snug text-[#172B46]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-relaxed text-[#334155]">
-                      {item.description}
+                    <ArrowLeft className="size-4" />
+                    Kembali ke Beranda
+                  </button>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#E5C895]">
+                      Panel Beranda Rumah Aksara
                     </p>
+                    <h1 className="truncate font-serif text-lg font-semibold text-white sm:text-xl">
+                      {activePanelMeta.title}
+                    </h1>
                   </div>
-                  <div className="mt-6 border-t border-[#172B46]/10 pt-4">
-                    <Link
-                      to={item.to}
-                      className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#172B46] transition-colors group-hover:text-[#9A7437]"
+                </div>
+
+                {/* Mobile Quick Panel Switcher Select + Desktop Quick Switcher */}
+                <div className="sm:hidden">
+                  <label htmlFor="mobile-panel-switch" className="sr-only">
+                    Pindah ke panel lain
+                  </label>
+                  <select
+                    id="mobile-panel-switch"
+                    value={activePanel}
+                    onChange={(e) => openPanel(e.target.value as HomePanelId)}
+                    className="min-h-[44px] w-full rounded-xl border border-white/25 bg-[#102036]/90 px-3 text-xs font-semibold text-[#F8F5ED] outline-none"
+                  >
+                    {HOME_PANELS_META.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        Pindah: {p.shortTitle}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Compact Horizontal Quick Panel Switcher (Desktop/Tablet) */}
+              <div className="mt-4 hidden gap-1.5 overflow-x-auto pb-1 sm:flex">
+                {HOME_PANELS_META.map((p) => {
+                  const Icon = p.icon;
+                  const isCurrent = p.id === activePanel;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => openPanel(p.id)}
+                      className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                        isCurrent
+                          ? 'bg-white text-[#172B46]'
+                          : 'border border-white/15 bg-white/8 text-[#E2E8F0] hover:bg-white/15'
+                      }`}
                     >
-                      {item.cta}
-                      <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </Link>
+                      <Icon className="size-3.5" />
+                      <span>{p.shortTitle}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Dedicated Active Panel Content */}
+            <HomeDashboardPanelContent panelId={activePanel} />
+
+            {/* Bottom Return Action for Long Mobile Panels */}
+            <div className="mt-8 flex justify-center sm:justify-start">
+              <button
+                type="button"
+                onClick={closePanel}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E5DEC9] bg-white/90 px-6 text-xs font-bold text-[#172B46] shadow-md hover:border-[#C66B4E] hover:text-[#C66B4E] active:scale-[0.98] sm:w-auto"
+              >
+                <ArrowLeft className="size-4" /> Kembali ke Beranda Panel Utama
+              </button>
+            </div>
+          </motion.section>
+        ) : (
+          <motion.div
+            key="home-dashboard"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {/* 1. HERO BANNER + 2x2 COMPACT KPI STRIP OVER PERMANENT GROUP PHOTO */}
+            <section className="relative text-[#F8F5ED]">
+              {/* Gradasi gelap terarah: pekat di kiri untuk teks, jernih di tengah/atas agar foto bersama guru terlihat proporsional */}
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1728]/92 via-[#13253F]/72 to-[#0E1C30]/55 lg:via-[#13253F]/52 lg:to-[#0E1C30]/45"
+                aria-hidden="true"
+              />
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1728]/78 via-transparent to-[#0B1728]/25"
+                aria-hidden="true"
+              />
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#C6A46A] via-[#E5C895]/80 to-transparent"
+                aria-hidden="true"
+              />
+
+              <div className="relative z-10 mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-12 lg:px-10 lg:py-14">
+                <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+                  {/* Hero Intro Copy */}
+                  <div className="min-w-0 lg:col-span-7">
+                    <p className="inline-flex max-w-full items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#E5C895] sm:text-[11px] sm:tracking-[0.22em]">
+                      <span className="h-px w-5 shrink-0 bg-[#C6A46A] sm:w-7" aria-hidden="true" />
+                      <span className="truncate">
+                        PORTAL RESMI · {OFFICIAL_ORG_IDENTITY.organizationShort}
+                      </span>
+                    </p>
+
+                    <h1 className="fluid-hero-title mt-3 font-serif font-semibold text-white drop-shadow-md">
+                      RUMAH AKSARA
+                    </h1>
+
+                    <p className="mt-2.5 max-w-xl text-sm font-medium leading-relaxed text-[#F1F5F9] sm:text-lg">
+                      Portal MGMP Bahasa Indonesia SMA Kota Tangerang Selatan
+                    </p>
+
+                    <p className="mt-1.5 font-serif text-xs italic tracking-wide text-[#E5C895] sm:text-sm">
+                      “Menembus Batas Literasi, Menggerakkan Generasi”
+                    </p>
+
+                    <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openPanel('direktori')}
+                        className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#C6A46A] px-5 text-sm font-bold text-[#0E1C30] shadow-lg transition-all hover:bg-[#E5C895] active:scale-[0.98]"
+                      >
+                        Jelajahi Direktori ({counts.totalMembers})
+                        <ArrowRight className="size-4" />
+                      </button>
+                      <Link
+                        to="/kehadiran"
+                        className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/40 bg-[#0E1C30]/65 px-5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E5C895] hover:bg-[#172B46]/85 active:scale-[0.98]"
+                      >
+                        <UserCheck className="size-4 text-[#E5C895]" />
+                        Kehadiran Digital
+                      </Link>
+                    </div>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
 
-        {/* 03. WARTA, AGENDA & PUBLIKASI KEGIATAN */}
-        <section className="mx-auto max-w-[1360px] px-5 lg:px-10">
-          <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-            <div>
-              <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A7437]">
-                <span className="h-px w-6 bg-[#C6A46A]" aria-hidden="true" />
-                03 · Warta &amp; Agenda Kegiatan
-              </p>
-              <h2 className="mt-2 font-serif text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-[#172B46] sm:text-4xl">
-                Informasi resmi, lokakarya, dan publikasi MGMP.
-              </h2>
-            </div>
-            <div className="flex flex-wrap gap-5 text-sm font-semibold">
-              <Link
-                to="/kegiatan"
-                className="inline-flex items-center gap-2 text-[#172B46] transition-colors hover:text-[#9A7437]"
-              >
-                <CalendarDays className="size-4 text-[#C6A46A]" />
-                Agenda Kegiatan
-              </Link>
-              <Link
-                to="/berita"
-                className="inline-flex items-center gap-2 text-[#172B46] transition-colors hover:text-[#9A7437]"
-              >
-                Informasi &amp; Berita <ArrowRight className="size-4" />
-              </Link>
-            </div>
-          </div>
+                  {/* 2x2 Compact Statistics Strip (Matches Dashboard Reference Balance) */}
+                  <div className="min-w-0 lg:col-span-5">
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                      <button
+                        type="button"
+                        onClick={() => openPanel('direktori')}
+                        className="panel-card-interactive group flex min-w-0 flex-col justify-between rounded-2xl border border-white/20 bg-[#0E1C30]/65 p-4 text-left backdrop-blur-md hover:border-[#E5C895]/60 hover:bg-[#142742]/80"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Users className="size-4 text-[#E5C895]" aria-hidden="true" />
+                          <ChevronRight className="size-4 text-white/50 transition-transform group-hover:translate-x-0.5 group-hover:text-[#E5C895]" />
+                        </div>
+                        <p className="mt-3 font-serif text-2xl font-semibold text-white tabular-nums sm:text-3xl">
+                          {loadingData && counts.totalMembers === 0 ? '—' : counts.totalMembers}
+                        </p>
+                        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#E5C895]">
+                          Anggota Tercatat
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#CBD5E1]">
+                          {isUsingSeedFallback ? 'Sumber resmi 102 entri' : 'Basis data aktif'}
+                        </p>
+                      </button>
 
-          {publishedActivitiesAndNews.length === 0 ? (
-            <div className="glass-panel mt-6 grid overflow-hidden rounded-[1.5rem] md:grid-cols-[1.25fr_.75fr]">
-              <div className="flex flex-col justify-center p-8 lg:p-10">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A7437]">
-                  Status Publikasi Resmi · Arsip Terbuka
-                </p>
-                <h3 className="mt-3 font-serif text-2xl font-semibold leading-snug text-[#172B46] sm:text-3xl">
-                  Dokumentasi kegiatan dan berita resmi terverifikasi pengurus.
-                </h3>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#334155]">
-                  Sesuai standar keterbukaan informasi Rumah Aksara, halaman ini menampilkan
-                  agenda musyawarah, bedah soal TKA, dan berita resmi yang telah diterbitkan
-                  melalui panel pengurus.
-                </p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <Link
-                    to="/program"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#172B46] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0E1C30]"
-                  >
-                    Buka Program Kerja &amp; Referensi
-                    <ArrowRight className="size-3.5" />
-                  </Link>
-                  <Link
-                    to="/dokumentasi"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#172B46]/20 bg-white/80 px-5 text-xs font-semibold text-[#172B46] transition-colors hover:border-[#172B46]"
-                  >
-                    Galeri Dokumentasi
-                  </Link>
+                      <Link
+                        to="/admin?tab=verifikasi"
+                        className="panel-card-interactive group flex min-w-0 flex-col justify-between rounded-2xl border border-white/20 bg-[#0E1C30]/65 p-4 text-left backdrop-blur-md hover:border-[#E5C895]/60 hover:bg-[#142742]/80"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <UserCheck className="size-4 text-[#E5C895]" aria-hidden="true" />
+                          <ChevronRight className="size-4 text-white/50 transition-transform group-hover:translate-x-0.5 group-hover:text-[#E5C895]" />
+                        </div>
+                        <p className="mt-3 font-serif text-2xl font-semibold text-white tabular-nums sm:text-3xl">
+                          {loadingData && counts.totalMembers === 0 ? '—' : counts.verifiedCount}
+                        </p>
+                        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#E5C895]">
+                          Terverifikasi
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#CBD5E1]">
+                          Disetujui pengurus
+                        </p>
+                      </Link>
+
+                      <Link
+                        to="/sekolah?category=IDENTIFIED"
+                        className="panel-card-interactive group flex min-w-0 flex-col justify-between rounded-2xl border border-white/20 bg-[#0E1C30]/65 p-4 text-left backdrop-blur-md hover:border-[#E5C895]/60 hover:bg-[#142742]/80"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Building2 className="size-4 text-[#E5C895]" aria-hidden="true" />
+                          <ChevronRight className="size-4 text-white/50 transition-transform group-hover:translate-x-0.5 group-hover:text-[#E5C895]" />
+                        </div>
+                        <p className="mt-3 font-serif text-2xl font-semibold text-white tabular-nums sm:text-3xl">
+                          {counts.identifiedSchools}
+                        </p>
+                        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#E5C895]">
+                          Sekolah Asal
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#CBD5E1]">
+                          SMA Kota Tangsel
+                        </p>
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => openPanel('proposal')}
+                        className="panel-card-interactive group flex min-w-0 flex-col justify-between rounded-2xl border border-white/20 bg-[#0E1C30]/65 p-4 text-left backdrop-blur-md hover:border-[#E5C895]/60 hover:bg-[#142742]/80"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <FileText className="size-4 text-[#E5C895]" aria-hidden="true" />
+                          <ChevronRight className="size-4 text-white/50 transition-transform group-hover:translate-x-0.5 group-hover:text-[#E5C895]" />
+                        </div>
+                        <p className="mt-3 font-serif text-2xl font-semibold text-white tabular-nums sm:text-3xl">
+                          {counts.documentsCount}
+                        </p>
+                        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#E5C895]">
+                          Dokumen Resmi
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#CBD5E1]">
+                          PDF, DOCX, XLSX &amp; A4
+                        </p>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="min-h-[240px] border-t border-white/50 md:border-l md:border-t-0">
-                <img
-                  src={ARCHIVE_IMAGE}
-                  alt="Ilustrasi arsip literasi dan kegiatan Rumah Aksara"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {publishedActivitiesAndNews.slice(0, 3).map((item) => (
-                <article
-                  key={item.id}
-                  className="glass-panel flex flex-col justify-between rounded-2xl p-6 transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/92"
-                >
-                  <div>
-                    <div className="flex items-center gap-2 text-xs text-[#475569]">
-                      <span className="font-bold uppercase tracking-wider text-[#9A7437]">
-                        {item.category || item.contentType}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{item.eventDate || 'Tanggal menyusul'}</span>
-                    </div>
-                    <h3 className="mt-3 font-serif text-xl font-semibold leading-snug text-[#172B46]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#334155]">
-                      {item.content}
+            </section>
+
+            {/* 2. DASHBOARD NAVIGATION PANELS GRID + RINGKASAN INFORMASI */}
+            <div className="relative z-10 space-y-8 bg-[#0E1C30]/28 pb-12 pt-7 sm:space-y-10 sm:pb-16 sm:pt-9">
+              {/* Navigation Panel Grid (7 Interactive Cards) */}
+              <section className="mx-auto max-w-[1360px] px-4 sm:px-5 lg:px-10">
+                <div className="glass-panel-cream flex flex-col justify-between gap-3 rounded-[1.5rem] p-5 sm:flex-row sm:items-end sm:p-6">
+                  <div className="min-w-0">
+                    <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A7437]">
+                      <span className="h-px w-5 bg-[#C6A46A]" aria-hidden="true" />
+                      Pusat Navigasi Beranda
                     </p>
+                    <h2 className="mt-1.5 font-serif text-2xl font-semibold leading-snug text-[#172B46] sm:text-3xl">
+                      Jelajahi Layanan &amp; Informasi Per Panel
+                    </h2>
                   </div>
-                  <Link
-                    to={item.contentType === 'berita' ? '/berita' : '/kegiatan'}
-                    className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#172B46] hover:text-[#9A7437]"
-                  >
-                    Baca selengkapnya <ArrowRight className="size-3.5" />
-                  </Link>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+                  <p className="max-w-md text-xs leading-relaxed text-[#5C6575]">
+                    Ketuk salah satu panel di bawah untuk membuka konten secara terpisah tanpa
+                    harus menggulir halaman panjang.
+                  </p>
+                </div>
 
-        {/* 04. PRATINJAU DIREKTORI ANGGOTA & LAYANAN MANDIRI */}
-        <section className="mx-auto max-w-[1360px] px-5 lg:px-10">
-          <div className="glass-panel-cream flex flex-col justify-between gap-6 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-            <div>
-              <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A7437]">
-                <span className="h-px w-6 bg-[#C6A46A]" aria-hidden="true" />
-                04 · Direktori Anggota &amp; Data Sekolah
-              </p>
-              <h2 className="mt-2 font-serif text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-[#172B46] sm:text-4xl">
-                Data keanggotaan terverifikasi bersumber dokumen resmi.
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#334155]">
-                Seluruh {members.length} entri nama, gelar akademik, satuan pendidikan asal, dan
-                jabatan kepengurusan disajikan akurat tanpa penambahan data fiktif.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/direktori"
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#172B46] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0E1C30]"
-              >
-                <Users className="size-4" /> Buka Direktori ({members.length})
-              </Link>
-              <Link
-                to="/sekolah"
-                className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#172B46]/20 bg-white/80 px-5 text-xs font-semibold text-[#172B46] transition-colors hover:border-[#172B46]"
-              >
-                <Building2 className="size-4" /> Data Sekolah
-              </Link>
-            </div>
-          </div>
+                <div className="mt-4 grid gap-3.5 sm:mt-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {HOME_PANELS_META.map((panel, index) => {
+                    const Icon = panel.icon;
+                    return (
+                      <button
+                        key={panel.id}
+                        type="button"
+                        onClick={() => openPanel(panel.id)}
+                        className="glass-panel panel-card-interactive group flex min-h-[164px] w-full min-w-0 flex-col justify-between rounded-[1.25rem] p-5 text-left hover:bg-white/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#172B46]"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#172B46] text-[#E5C895] transition-colors group-hover:bg-[#C66B4E] group-hover:text-white">
+                              <Icon className="size-5" aria-hidden="true" />
+                            </span>
+                            <span className="font-mono text-[11px] font-semibold text-[#8C6D3B] tabular-nums">
+                              0{index + 1}
+                            </span>
+                          </div>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {previewMembers.map((member) => (
-              <div
-                key={member.id}
-                className="glass-panel flex flex-col justify-between rounded-2xl p-5 transition-colors hover:bg-white/92"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 text-[11px] text-[#475569]">
-                    <span className="font-bold uppercase tracking-wider text-[#9A7437]">
-                      {member.divisionName || 'Keanggotaan Umum'}
-                    </span>
-                    <span className="text-right font-semibold text-[#172B46]">
-                      {member.positionName}
-                    </span>
+                          <h3 className="mt-4 font-serif text-lg font-semibold leading-snug text-[#172B46] sm:text-xl">
+                            {panel.title}
+                          </h3>
+                          <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#475569]">
+                            {panel.description}
+                          </p>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#172B46]/10 pt-3 text-xs">
+                          <span className="min-w-0 truncate font-medium text-[#536B59]">
+                            {panelSummaryById[panel.id]}
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-1 font-bold text-[#172B46] group-hover:text-[#C66B4E]">
+                            Buka <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* 3. RINGKASAN INFORMASI PENTING & PENGUMUMAN TERBARU + AKSES CEPAT */}
+              <section className="mx-auto max-w-[1360px] px-4 sm:px-5 lg:px-10">
+                <div className="grid gap-5 lg:grid-cols-12">
+                  {/* Important Info / Latest Announcement Summary */}
+                  <div className="glass-panel flex min-w-0 flex-col justify-between rounded-[1.5rem] p-5 sm:p-7 lg:col-span-7">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#172B46]/10 pb-3.5">
+                        <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A7437]">
+                          <Newspaper className="size-4 text-[#C66B4E]" />
+                          Ringkasan Informasi &amp; Pengumuman Terbaru
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => openPanel('berita')}
+                          className="text-xs font-bold text-[#172B46] hover:text-[#C66B4E]"
+                        >
+                          Buka Panel Berita →
+                        </button>
+                      </div>
+
+                      {portalSettings?.announcementBanner && (
+                        <div className="mt-4 rounded-xl border border-[#C6A46A]/45 bg-[#F8F5ED] p-4 text-sm leading-relaxed text-[#172B46]">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8C4A32]">
+                            Pengumuman Pengurus
+                          </p>
+                          <p className="mt-1 font-medium">{portalSettings.announcementBanner}</p>
+                        </div>
+                      )}
+
+                      {latestNewsOrActivity ? (
+                        <div className="mt-4">
+                          <p className="text-xs text-[#5C6575]">
+                            {latestNewsOrActivity.category || latestNewsOrActivity.contentType} ·{' '}
+                            {latestNewsOrActivity.eventDate || 'Terbaru'}
+                          </p>
+                          <h3 className="mt-1 font-serif text-xl font-semibold text-[#172B46]">
+                            {latestNewsOrActivity.title}
+                          </h3>
+                          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#334155]">
+                            {latestNewsOrActivity.content}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="mt-4">
+                          <p className="text-xs font-semibold text-[#536B59]">
+                            SK Kepengurusan Masa Bakti 2026–2029 · {OFFICIAL_SK_2026_2029.date}
+                          </p>
+                          <h3 className="mt-1 font-serif text-xl font-semibold text-[#172B46]">
+                            Pemutakhiran Data Anggota &amp; Implementasi Program Kerja 2026–2029
+                          </h3>
+                          <p className="mt-2 text-sm leading-relaxed text-[#334155]">
+                            Seluruh guru Bahasa Indonesia SMA se-Kota Tangerang Selatan dapat
+                            memeriksa data keanggotaan pada Panel Direktori Anggota, mengajukan
+                            pemutakhiran data mandiri, serta mengunduh Proposal Program Kerja &amp;
+                            Formulir Konfirmasi Keaktifan A4.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#172B46]/10 pt-4">
+                      <Link
+                        to="/pemutakhiran"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#172B46] px-4 text-xs font-bold text-[#F8F5ED] hover:bg-[#C66B4E]"
+                      >
+                        <PenLine className="size-3.5" /> Pemutakhiran Data Mandiri
+                      </Link>
+                      <Link
+                        to="/formulir-keaktifan"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#172B46]/20 bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+                      >
+                        <FileText className="size-3.5 text-[#C66B4E]" /> Cetak Formulir A4
+                      </Link>
+                    </div>
                   </div>
-                  <div className="mt-4 flex items-center gap-3">
-                    <MemberAvatar
-                      memberId={member.id}
-                      fullName={member.fullName}
-                      photoUrl={member.photoUrl}
-                      size="sm"
-                    />
-                    <h3 className="min-w-0 font-serif text-lg font-semibold leading-snug text-[#172B46]">
-                      {member.fullName}
-                    </h3>
-                  </div>
-                  <p className="mt-3 flex items-start gap-2 text-xs text-[#334155]">
-                    <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#C6A46A]" />
-                    {member.isSchoolMissing ? (
-                      <span>Belum tersedia</span>
-                    ) : (
+
+                  {/* Secretariat & Daily Shortcuts */}
+                  <div className="glass-panel-navy flex min-w-0 flex-col justify-between rounded-[1.5rem] p-5 text-[#F8F5ED] sm:p-7 lg:col-span-5">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E5C895]">
+                        Sekretariat &amp; Akses Cepat Layanan
+                      </p>
                       <a
-                        href={buildSchoolGoogleMapsUrl(member.schoolName)}
+                        href={secretariatMapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title={`Buka lokasi ${member.schoolName} di Google Maps`}
-                        className="decoration-[#C6A46A] underline-offset-4 hover:text-[#172B46] hover:underline"
+                        className="group mt-3 inline-flex items-start gap-2.5 text-xs leading-relaxed text-[#E2E8F0] hover:text-white"
                       >
-                        {member.schoolName}
+                        <MapPin className="mt-0.5 size-4 shrink-0 text-[#C6A46A]" />
+                        <span className="min-w-0 break-words decoration-[#C6A46A] underline-offset-4 group-hover:underline">
+                          {secretariatAddress}
+                        </span>
                       </a>
-                    )}
-                  </p>
-                </div>
-                <p className="mt-4 border-t border-[#172B46]/10 pt-3 text-[11px] font-medium text-[#475569]">
-                  {member.organizationStatus || 'Anggota MGMP'} · {member.verificationStatus}
-                </p>
-              </div>
-            ))}
-          </div>
 
-          {/* Layanan Mandiri Anggota */}
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <div className="glass-panel-navy rounded-[1.5rem] p-8 text-white">
-              <div className="flex items-center justify-between border-b border-white/15 pb-4">
-                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E5C895]">
-                  Layanan Mandiri · Pemutakhiran
-                </span>
-                <PenLine className="size-5 text-[#C6A46A]" />
-              </div>
-              <h3 className="mt-5 font-serif text-2xl font-semibold leading-snug sm:text-3xl">
-                Pemutakhiran Data Anggota
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
-                Anggota dapat memilih data dirinya dari basis data, memeriksa informasi yang
-                tercatat, lalu mengajukan pembaruan nama, asal sekolah, status kepegawaian, dan
-                kontak untuk diverifikasi pengurus.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  to="/pemutakhiran"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#C6A46A] px-5 text-xs font-bold text-[#0E1C30] transition-colors hover:bg-[#E5C895]"
-                >
-                  Ajukan Pemutakhiran Data <ArrowRight className="size-4" />
-                </Link>
-                <Link
-                  to="/kehadiran"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-                >
-                  Isi Kehadiran Digital
-                </Link>
-              </div>
-            </div>
-
-            <div className="glass-panel rounded-[1.5rem] p-8">
-              <div className="flex items-center justify-between border-b border-[#172B46]/10 pb-4">
-                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A7437]">
-                  Administrasi Resmi · Formulir A4
-                </span>
-                <ClipboardCheck className="size-5 text-[#172B46]" />
-              </div>
-              <h3 className="mt-5 font-serif text-2xl font-semibold leading-snug text-[#172B46] sm:text-3xl">
-                Formulir Konfirmasi Keaktifan (A4)
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#334155]">
-                Cetak, unduh PDF atau DOCX resmi ber-kop Dinas Pendidikan dan Kebudayaan Provinsi
-                Banten — MGMP Bahasa Indonesia SMA Kota Tangerang Selatan berdasarkan sekolah asal.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  to="/formulir-keaktifan"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#172B46] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#0E1C30]"
-                >
-                  Buka Generator Formulir <ArrowRight className="size-4" />
-                </Link>
-                <Link
-                  to="/unduhan"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#172B46]/20 bg-white/75 px-5 text-xs font-semibold text-[#172B46] transition-colors hover:border-[#172B46]"
-                >
-                  <Download className="size-4" /> Pusat Unduhan
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 05. DOKUMEN RESMI ORGANISASI SIAP UNDUH */}
-        <section className="mx-auto max-w-[1360px] px-5 lg:px-10">
-          <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-            <div>
-              <p className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A7437]">
-                <span className="h-px w-6 bg-[#C6A46A]" aria-hidden="true" />
-                05 · Pusat Dokumen &amp; Arsip
-              </p>
-              <h2 className="mt-2 font-serif text-3xl font-semibold text-[#172B46] sm:text-4xl">
-                Dokumen resmi organisasi siap unduh.
-              </h2>
-            </div>
-            <Link
-              to="/unduhan"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#172B46] transition-colors hover:text-[#9A7437]"
-            >
-              Lihat seluruh dokumen <ArrowRight className="size-4" />
-            </Link>
-          </div>
-
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {documents.slice(0, 4).map((docItem) => (
-              <div
-                key={docItem.id}
-                className="glass-panel flex flex-col justify-between rounded-2xl p-6 transition-colors hover:bg-white/92"
-              >
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#475569]">
-                    <span className="font-bold uppercase tracking-wider text-[#9A7437]">
-                      {docItem.category}
-                    </span>
-                    <span className="font-mono font-semibold text-[#172B46]">
-                      {docItem.fileType}
-                    </span>
+                      <div className="mt-5 divide-y divide-white/15 border-t border-white/15 text-xs">
+                        <Link
+                          to="/kehadiran"
+                          className="flex min-h-[44px] items-center justify-between py-2.5 font-medium text-[#F8F5ED] hover:text-[#E5C895]"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <UserCheck className="size-4 text-[#C6A46A]" />
+                            Isi Daftar Hadir Digital Kegiatan
+                          </span>
+                          <ChevronRight className="size-4 text-[#C6A46A]" />
+                        </Link>
+                        <Link
+                          to="/sekolah"
+                          className="flex min-h-[44px] items-center justify-between py-2.5 font-medium text-[#F8F5ED] hover:text-[#E5C895]"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Building2 className="size-4 text-[#C6A46A]" />
+                            Pemetaan Sekolah Asal ({counts.identifiedSchools})
+                          </span>
+                          <ChevronRight className="size-4 text-[#C6A46A]" />
+                        </Link>
+                        <Link
+                          to="/kegiatan"
+                          className="flex min-h-[44px] items-center justify-between py-2.5 font-medium text-[#F8F5ED] hover:text-[#E5C895]"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <CalendarDays className="size-4 text-[#C6A46A]" />
+                            Agenda &amp; Kegiatan Resmi MGMP
+                          </span>
+                          <ChevronRight className="size-4 text-[#C6A46A]" />
+                        </Link>
+                        <Link
+                          to="/kontak"
+                          className="flex min-h-[44px] items-center justify-between py-2.5 font-medium text-[#F8F5ED] hover:text-[#E5C895]"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <MapPin className="size-4 text-[#C6A46A]" />
+                            Kontak &amp; Pesan Sekretariat
+                          </span>
+                          <ChevronRight className="size-4 text-[#C6A46A]" />
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="mt-3 font-serif text-xl font-semibold text-[#172B46]">
-                    {docItem.documentName}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#334155]">
-                    {docItem.description}
-                  </p>
                 </div>
-                <div className="mt-5 border-t border-[#172B46]/10 pt-4">
-                  <a
-                    href={docItem.storageUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 text-xs font-bold text-[#172B46] transition-colors hover:text-[#9A7437]"
-                  >
-                    {docItem.fileType === 'XLSX' ? (
-                      <FileSpreadsheet className="size-4 text-[#1E6B47]" />
-                    ) : (
-                      <FileText className="size-4 text-[#9A7437]" />
-                    )}
-                    Unduh Berkas ({docItem.fileType})
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 06. INFORMASI SEKRETARIAT & DOKUMENTASI KEGIATAN */}
-        <section className="mx-auto max-w-[1360px] px-5 lg:px-10">
-          <div className="glass-panel-navy flex flex-col justify-between gap-8 rounded-[1.5rem] p-7 text-[#F8F5ED] md:p-10 lg:flex-row lg:items-center">
-            <div className="max-w-3xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5C895]">
-                06 · Sekretariat &amp; Koordinasi Resmi
-              </p>
-              <h2 className="mt-2 font-serif text-2xl font-semibold text-white sm:text-3xl">
-                Perlu bantuan verifikasi data atau koordinasi satuan pendidikan?
-              </h2>
-              <a
-                href={secretariatMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group mt-3 inline-flex items-start gap-2.5 text-sm leading-relaxed text-[#E2E8F0] hover:text-white"
-              >
-                <MapPin className="mt-0.5 size-4 shrink-0 text-[#C6A46A]" />
-                <span className="decoration-[#C6A46A] underline-offset-4 group-hover:underline">
-                  Sekretariat: {secretariatAddress}
-                </span>
-              </a>
-              <p className="mt-2.5 text-xs tracking-wide text-[#CBD5E1]">
-                Dokumentasi Kebersamaan Guru Bahasa Indonesia SMA Kota Tangerang Selatan.
-              </p>
+              </section>
             </div>
-            <Link
-              to="/kontak"
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#C6A46A] px-6 text-xs font-bold uppercase tracking-[0.08em] text-[#0E1C30] transition-colors hover:bg-[#E5C895]"
-            >
-              Hubungi Sekretariat <ArrowRight className="size-4" />
-            </Link>
-          </div>
-        </section>
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -191,7 +191,7 @@ export function ProposalProgramSection() {
       </section>
 
       {/* BAB II: STRUKTUR KEPENGURUSAN */}
-      <section className="glass-panel-solid rounded-[1.5rem] p-6 md:p-8">
+      <section className="glass-panel-solid min-w-0 rounded-[1.5rem] p-5 sm:p-6 md:p-8">
         <div className="flex flex-col justify-between gap-2 border-b border-[#E5DEC9] pb-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C66B4E]">
@@ -206,7 +206,41 @@ export function ProposalProgramSection() {
           </span>
         </div>
 
-        <div className="mt-5 overflow-x-auto rounded-2xl border border-[#E5DEC9]">
+        {/* Mobile Vertical Cards (< md) */}
+        <div className="mt-4 space-y-2.5 md:hidden">
+          {OFFICIAL_PROPOSAL_2026_2029.strukturKepengurusan.map((row, idx) => {
+            const isSchoolInstansi = !row.instansi.toLowerCase().includes('pengawas pembina');
+            return (
+              <div
+                key={idx}
+                className="rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-4 text-xs"
+              >
+                <p className="font-bold text-[#8C4A32]">{row.jabatan}</p>
+                <p className="mt-1 font-serif text-base font-semibold text-[#172B46]">
+                  {row.nama}
+                </p>
+                <div className="mt-1.5 text-[#5C6575]">
+                  {isSchoolInstansi ? (
+                    <a
+                      href={buildSchoolGoogleMapsUrl(row.instansi)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-start gap-1.5 hover:text-[#C66B4E]"
+                    >
+                      <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#C66B4E]" />
+                      <span className="break-words">{row.instansi}</span>
+                    </a>
+                  ) : (
+                    row.instansi
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop Table (>= md) */}
+        <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-[#E5DEC9] md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E5DEC9] bg-[#EFE9D9]/70 text-[#172B46]">
               <tr>
@@ -263,14 +297,14 @@ export function ProposalProgramSection() {
           </p>
         </div>
 
-        {/* Bidang Filter Pills */}
+        {/* Bidang Filter Buttons */}
         <div className="mt-5 flex flex-wrap gap-2">
           {BIDANG_FILTERS.map((bidang) => (
             <button
               key={bidang}
               type="button"
               onClick={() => setSelectedBidang(bidang)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 selectedBidang === bidang
                   ? 'bg-[#172B46] text-[#F8F5ED]'
                   : 'border border-[#E5DEC9] bg-[#F8F5ED]/60 text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'

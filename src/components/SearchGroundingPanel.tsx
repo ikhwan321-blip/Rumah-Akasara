@@ -44,13 +44,13 @@ export function SearchGroundingPanel() {
   };
 
   return (
-    <section className="glass-panel rounded-[1.5rem] p-6 md:p-8">
+    <section className="glass-panel min-w-0 rounded-[1.5rem] p-5 sm:p-6 md:p-8">
       <div className="flex flex-col justify-between gap-4 border-b border-[#E5DEC9] pb-5 md:flex-row md:items-end">
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C66B4E]">
             Referensi Web Resmi · Google Search
           </p>
-          <h3 className="mt-2 font-serif text-2xl text-[#172B46]">
+          <h3 className="mt-2 font-serif text-xl text-[#172B46] sm:text-2xl">
             Penelusuran Kebijakan & Bahan Ajar Bahasa Indonesia
           </h3>
           <p className="mt-1 text-sm text-[#5C6575]">
@@ -58,7 +58,7 @@ export function SearchGroundingPanel() {
             langsung dengan rujukan tautan web terkini.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-[#536B59]">
+        <div className="flex shrink-0 items-center gap-2 text-xs text-[#536B59]">
           <Globe className="size-4" />
           <span>Terhubung ke Google Search</span>
         </div>
@@ -71,20 +71,20 @@ export function SearchGroundingPanel() {
         }}
         className="mt-6 grid gap-3 md:grid-cols-[1fr_220px_auto]"
       >
-        <div className="relative">
+        <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8C96A3]" />
           <input
             type="text"
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            placeholder="Cari pedoman EYD V, CP Bahasa Indonesia SMA, atau kebijakan Banten..."
-            className="h-11 w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 pl-10 pr-4 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] focus:bg-white"
+            placeholder="Cari pedoman EYD V, CP Bahasa Indonesia SMA..."
+            className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 pl-10 pr-4 text-base text-[#172B46] outline-none focus:border-[#C66B4E] focus:bg-white sm:text-sm"
           />
         </div>
         <select
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          className="h-11 rounded-xl border border-[#E5DEC9] bg-white px-3 text-xs font-medium text-[#172B46] outline-none focus:border-[#C66B4E]"
+          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
         >
           <option>Kurikulum & Kebijakan Pendidikan</option>
           <option>Kebahasaan & EYD V</option>
@@ -94,7 +94,7 @@ export function SearchGroundingPanel() {
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#172B46] px-6 text-xs font-semibold text-[#F8F5ED] transition-colors hover:bg-[#C66B4E] disabled:opacity-60 whitespace-nowrap"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#172B46] px-6 text-xs font-semibold text-[#F8F5ED] transition-colors hover:bg-[#C66B4E] disabled:opacity-60"
         >
           {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
           Telusuri Web
@@ -110,7 +110,7 @@ export function SearchGroundingPanel() {
               setQueryText(q);
               runSearch(q);
             }}
-            className="rounded-lg border border-[#E5DEC9] bg-[#F8F5ED] px-3 py-1.5 text-left text-xs text-[#5C6575] transition-colors hover:border-[#C66B4E]/50 hover:text-[#172B46]"
+            className="min-h-[40px] max-w-full break-words rounded-lg border border-[#E5DEC9] bg-[#F8F5ED] px-3 py-2 text-left text-xs text-[#5C6575] transition-colors hover:border-[#C66B4E]/50 hover:text-[#172B46]"
           >
             {q}
           </button>

@@ -241,13 +241,13 @@ export function AttendancePage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream rounded-[1.5rem] p-6 md:p-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream rounded-[1.5rem] p-5 sm:p-6 md:p-8">
         <div className="max-w-3xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Formulir Kehadiran Digital
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Daftar Hadir Kegiatan Resmi MGMP
           </h1>
           <p className="mt-3 text-sm leading-7 text-[#5C6575]">
@@ -295,10 +295,10 @@ export function AttendancePage() {
           </div>
         </div>
       ) : (
-        <div className="mt-10 grid gap-8 lg:grid-cols-[1.15fr_.85fr]">
+        <div className="mt-8 grid gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-[1.15fr_.85fr]">
           <form
             onSubmit={handleSubmit}
-            className="glass-panel-solid space-y-6 rounded-[1.5rem] p-6 md:p-8"
+            className="glass-panel-solid min-w-0 space-y-6 rounded-[1.5rem] p-5 sm:p-6 md:p-8"
           >
             {!user && (
               <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED] p-5 sm:flex-row sm:items-center">
@@ -323,7 +323,7 @@ export function AttendancePage() {
                 id="att-activity"
                 value={activityId}
                 onChange={(e) => setActivityId(e.target.value)}
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="mt-2 min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               >
                 {publishedActivities.map((act) => (
                   <option key={act.id} value={act.id}>
@@ -368,13 +368,13 @@ export function AttendancePage() {
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 placeholder="Ketik nama guru atau asal sekolah untuk menyaring..."
-                className="h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-xs text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
               />
               <select
                 id="att-member"
                 value={memberId}
                 onChange={(e) => setMemberId(e.target.value)}
-                className="h-11 w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               >
                 <option value="">-- Pilih nama guru ({filteredMembers.length} tersedia) --</option>
                 {filteredMembers.map((m) => (
@@ -387,13 +387,15 @@ export function AttendancePage() {
 
             {selectedMember && (
               <div className="grid gap-3 rounded-2xl border border-[#E5DEC9] bg-white p-4 text-xs sm:grid-cols-3">
-                <div>
+                <div className="min-w-0">
                   <span className="text-[#8C96A3]">Nama Terpilih</span>
-                  <p className="mt-1 font-semibold text-[#172B46]">{selectedMember.fullName}</p>
+                  <p className="mt-1 break-words font-semibold text-[#172B46]">
+                    {selectedMember.fullName}
+                  </p>
                 </div>
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <span className="text-[#8C96A3]">Asal Sekolah Otomatis</span>
-                  <p className="mt-1 font-semibold text-[#172B46]">
+                  <p className="mt-1 break-words font-semibold text-[#172B46]">
                     {selectedMember.isSchoolMissing ? 'Belum tersedia' : selectedMember.schoolName}
                   </p>
                 </div>
@@ -424,7 +426,7 @@ export function AttendancePage() {
                     key={st}
                     type="button"
                     onClick={() => setStatus(st)}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors active:scale-[0.98] ${
                       status === st
                         ? 'border-[#172B46] bg-[#172B46] text-[#F8F5ED]'
                         : 'border-[#E5DEC9] bg-[#F8F5ED]/40 text-[#5C6575] hover:border-[#C66B4E]'
@@ -446,7 +448,7 @@ export function AttendancePage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Keterangan izin/sakit atau catatan kehadiran..."
-                className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-xs text-[#172B46]"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-base text-[#172B46] sm:text-xs"
               />
             </div>
 

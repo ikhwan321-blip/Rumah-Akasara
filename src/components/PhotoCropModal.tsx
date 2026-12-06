@@ -137,8 +137,10 @@ export function PhotoCropModal({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragging || !dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const scale = rect.width > 0 ? VIEWPORT_SIZE / rect.width : 1;
+    const dx = (e.clientX - dragStartRef.current.x) * scale;
+    const dy = (e.clientY - dragStartRef.current.y) * scale;
     setOffset(clampOffset(dragStartRef.current.origX + dx, dragStartRef.current.origY + dy, zoom));
   };
 
@@ -214,30 +216,30 @@ export function PhotoCropModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/75 p-3 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Unggah dan potong foto profil"
     >
       <div className="w-full max-w-xl overflow-hidden rounded-[1.5rem] border border-[#E5DEC9] bg-[#F8F5ED] shadow-2xl">
-        <div className="flex items-center justify-between bg-[#172B46] px-6 py-4 text-[#F8F5ED]">
-          <div>
+        <div className="flex items-center justify-between gap-3 bg-[#172B46] px-4 py-3.5 text-[#F8F5ED] sm:px-6 sm:py-4">
+          <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#E5C895]">
               Foto Profil Anggota
             </p>
-            <h3 className="mt-0.5 font-serif text-xl">{memberName}</h3>
+            <h3 className="mt-0.5 truncate font-serif text-lg sm:text-xl">{memberName}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup editor foto"
-            className="grid size-9 place-items-center rounded-full border border-white/20 hover:bg-white/10"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 hover:bg-white/10"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="max-h-[82vh] space-y-5 overflow-y-auto p-6">
+        <div className="max-h-[82dvh] space-y-5 overflow-y-auto p-4 sm:p-6">
           <input
             ref={fileInputRef}
             type="file"
@@ -259,7 +261,7 @@ export function PhotoCropModal({
                 e.preventDefault();
                 handleFilePicked(e.dataTransfer.files?.[0]);
               }}
-              className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#C6A46A] bg-white px-6 py-12 text-center"
+              className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#C6A46A] bg-white px-4 py-9 text-center sm:px-6 sm:py-12"
             >
               <div className="grid size-14 place-items-center rounded-full bg-[#EFE9D9] text-[#172B46]">
                 <ImagePlus className="size-6 text-[#C66B4E]" />
@@ -274,7 +276,7 @@ export function PhotoCropModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-bold text-[#F8F5ED] hover:bg-[#C66B4E]"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-bold text-[#F8F5ED] hover:bg-[#C66B4E]"
               >
                 <Upload className="size-3.5" /> Pilih Foto dari Perangkat
               </button>
@@ -283,14 +285,13 @@ export function PhotoCropModal({
             <div className="space-y-4">
               <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
                 {/* Interactive Drag & Zoom Canvas */}
-                <div className="shrink-0">
+                <div className="w-full max-w-[280px] shrink-0">
                   <div
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}
                     onPointerCancel={handlePointerUp}
-                    style={{ width: VIEWPORT_SIZE, height: VIEWPORT_SIZE }}
-                    className={`relative touch-none overflow-hidden rounded-2xl border border-[#E5DEC9] bg-white shadow-inner ${
+                    className={`relative aspect-square w-full touch-none overflow-hidden rounded-2xl border border-[#E5DEC9] bg-white shadow-inner ${
                       dragging ? 'cursor-grabbing' : 'cursor-grab'
                     }`}
                     title="Seret foto untuk mengatur posisi wajah"
@@ -351,7 +352,7 @@ export function PhotoCropModal({
                         type="button"
                         onClick={() => handleZoomChange(zoom - 0.15)}
                         aria-label="Perkecil"
-                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#E5DEC9] text-[#172B46] hover:bg-[#F8F5ED]"
+                        className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#E5DEC9] text-[#172B46] hover:bg-[#F8F5ED]"
                       >
                         <ZoomOut className="size-3.5" />
                       </button>
@@ -369,7 +370,7 @@ export function PhotoCropModal({
                         type="button"
                         onClick={() => handleZoomChange(zoom + 0.15)}
                         aria-label="Perbesar"
-                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#E5DEC9] text-[#172B46] hover:bg-[#F8F5ED]"
+                        className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#E5DEC9] text-[#172B46] hover:bg-[#F8F5ED]"
                       >
                         <ZoomIn className="size-3.5" />
                       </button>
@@ -381,14 +382,14 @@ export function PhotoCropModal({
                           setZoom(1);
                           setOffset({ x: 0, y: 0 });
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#E5DEC9] px-3 py-1 text-[11px] font-semibold text-[#5C6575] hover:text-[#172B46]"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#E5DEC9] px-3.5 text-[11px] font-semibold text-[#5C6575] hover:text-[#172B46]"
                       >
                         <RotateCcw className="size-3" /> Reset Posisi
                       </button>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#E5DEC9] px-3 py-1 text-[11px] font-semibold text-[#172B46] hover:border-[#C66B4E]"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#E5DEC9] px-3.5 text-[11px] font-semibold text-[#172B46] hover:border-[#C66B4E]"
                       >
                         <Upload className="size-3" /> Pilih Foto Lain
                       </button>
@@ -401,7 +402,7 @@ export function PhotoCropModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-full border border-[#E5DEC9] bg-white px-5 py-2 text-xs font-semibold text-[#5C6575]"
+                  className="min-h-[44px] rounded-full border border-[#E5DEC9] bg-white px-5 text-xs font-semibold text-[#5C6575]"
                 >
                   Batal
                 </button>
@@ -409,7 +410,7 @@ export function PhotoCropModal({
                   type="button"
                   disabled={saving}
                   onClick={handleConfirmCrop}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#C66B4E] px-6 py-2 text-xs font-bold text-white hover:bg-[#8A3D24] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#C66B4E] px-6 text-xs font-bold text-white hover:bg-[#8A3D24] disabled:opacity-50"
                 >
                   <Check className="size-3.5" />
                   {saving ? 'Menyimpan Foto...' : 'Simpan Foto Profil'}

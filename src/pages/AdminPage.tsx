@@ -955,31 +955,31 @@ export function AdminPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-12 lg:px-10">
+    <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-5 sm:py-12 lg:px-10">
       {/* Header */}
-      <div className="glass-panel-cream no-print flex flex-col justify-between gap-4 rounded-[1.5rem] p-6 md:flex-row md:items-end">
-        <div>
+      <div className="glass-panel-cream no-print flex flex-col justify-between gap-4 rounded-[1.5rem] p-5 sm:p-6 md:flex-row md:items-end">
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Atelier Pengurus · Rumah Aksara
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46]">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Dashboard Administrator
           </h1>
-          <p className="mt-1 text-sm text-[#5C6575]">
+          <p className="mt-1 truncate text-sm text-[#5C6575]">
             Masuk sebagai <strong>{user.displayName || user.email}</strong>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/formulir-keaktifan"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46]"
           >
             <FileText className="size-3.5 text-[#C66B4E]" /> Buat Formulir Sekolah
           </Link>
           <button
             type="button"
             onClick={logout}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#172B46] px-4 text-xs font-semibold text-[#F8F5ED]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#172B46] px-4 text-xs font-semibold text-[#F8F5ED]"
           >
             <LogOut className="size-3.5" /> Keluar
           </button>
@@ -988,7 +988,7 @@ export function AdminPage() {
 
       {/* Main Responsive Shell: Navigation Rail + Content */}
       {pendingSyncCount > 0 && tab !== 'workspace' && (
-        <div className="glass-panel-cream no-print mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[#C6A46A]/70 px-5 py-3 text-xs">
+        <div className="glass-panel-cream no-print mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[#C6A46A]/70 px-4 py-3 text-xs sm:px-5">
           <div className="flex items-center gap-2 text-[#172B46]">
             <Cloud className="size-4 shrink-0 text-[#C66B4E]" />
             <span>
@@ -999,15 +999,35 @@ export function AdminPage() {
           <button
             type="button"
             onClick={() => selectTab('workspace')}
-            className="rounded-full bg-[#172B46] px-4 py-1.5 font-bold text-[#F8F5ED] hover:bg-[#C66B4E]"
+            className="min-h-[40px] rounded-full bg-[#172B46] px-4 py-1.5 font-bold text-[#F8F5ED] hover:bg-[#C66B4E]"
           >
             Kelola &amp; Sinkronkan di Drive &amp; Sheets
           </button>
         </div>
       )}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[260px_1fr]">
-        <aside className="glass-panel-solid no-print space-y-1.5 rounded-[1.5rem] p-3 lg:sticky lg:top-24 lg:self-start">
+      {/* Mobile Tab Selector (< lg) */}
+      <div className="glass-panel-solid no-print mt-6 rounded-2xl p-3 lg:hidden">
+        <label htmlFor="admin-mobile-tab" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C4A32]">
+          Menu Pengelolaan Admin
+        </label>
+        <select
+          id="admin-mobile-tab"
+          value={tab}
+          onChange={(e) => selectTab(e.target.value as AdminTab)}
+          className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-semibold text-[#172B46] outline-none"
+        >
+          {ADMIN_TABS.map(({ key, label }) => (
+            <option key={key} value={key}>
+              {label}
+              {key === 'workspace' && pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-6 grid gap-6 sm:mt-8 lg:grid-cols-[260px_1fr] lg:gap-8">
+        <aside className="glass-panel-solid no-print hidden space-y-1.5 rounded-[1.5rem] p-3 lg:sticky lg:top-24 lg:block lg:self-start">
           {ADMIN_TABS.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -1148,7 +1168,7 @@ export function AdminPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
+                <div className="mt-4 grid grid-cols-1 gap-3 text-center text-xs sm:grid-cols-3">
                   <div className="rounded-xl border border-[#E5DEC9] p-3">
                     <p className="font-serif text-2xl text-[#8C4A32]">
                       {OFFICIAL_PDF_VALIDATION_REPORT.emailAsNameCount}
@@ -1549,7 +1569,61 @@ export function AdminPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 overflow-x-auto">
+                {/* Mobile Vertical Member Cards */}
+                <div className="mt-5 space-y-3 md:hidden">
+                  {filteredAdminMembers.map((m, idx) => (
+                    <article
+                      key={m.id}
+                      className="rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-4 text-xs"
+                    >
+                      <div className="flex items-start gap-3">
+                        <MemberAvatar
+                          memberId={m.id}
+                          fullName={m.fullName}
+                          photoUrl={m.photoUrl}
+                          size="xs"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-semibold text-[#172B46]">{m.fullName}</p>
+                            <span className="shrink-0 font-mono text-[11px] text-[#8C96A3]">
+                              #{idx + 1}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[#5C6575]">
+                            {m.isSchoolMissing ? 'Belum tersedia (sumber "-")' : m.schoolName}
+                          </p>
+                          <p className="mt-1 font-medium text-[#172B46]">{m.positionName}</p>
+                          {m.divisionName && (
+                            <p className="text-[11px] text-[#8C4A32]">{m.divisionName}</p>
+                          )}
+                          <p className="mt-1 text-[11px] text-[#536B59]">
+                            {m.organizationStatus || 'Anggota MGMP'} · {m.verificationStatus}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex justify-end gap-2 border-t border-[#E5DEC9]/70 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => openEditMemberModal(m)}
+                          className="inline-flex min-h-[40px] items-center rounded-full border border-[#E5DEC9] bg-white px-4 font-semibold text-[#172B46]"
+                        >
+                          Ubah
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget({ kind: 'member', item: m })}
+                          className="inline-flex min-h-[40px] items-center rounded-full border border-[#C66B4E]/30 px-4 font-semibold text-[#8C4A32]"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="mt-5 hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-[#E5DEC9] text-[#5C6575]">
                       <tr>
@@ -2050,86 +2124,154 @@ export function AdminPage() {
                 </div>
               </div>
 
-              <div className="glass-panel-solid print-document-sheet rounded-[1.5rem] p-6">
+              <div className="glass-panel-solid print-document-sheet rounded-[1.5rem] p-4 sm:p-6">
                 {filteredAttendances.length === 0 ? (
                   <p className="text-sm text-[#5C6575]">
                     Belum ada catatan kehadiran yang cocok dengan filter saat ini.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#E5DEC9] text-[#5C6575]">
-                        <tr>
-                          <th className="py-3 pr-3">No.</th>
-                          <th className="py-3 pr-3">Nama Kegiatan</th>
-                          <th className="py-3 pr-3">Tanggal</th>
-                          <th className="py-3 pr-3">Nama Guru</th>
-                          <th className="py-3 pr-3">Sekolah</th>
-                          <th className="py-3 pr-3">Status</th>
-                          <th className="py-3 pr-3">Waktu Kirim</th>
-                          <th className="py-3 pr-3">Tanda Tangan</th>
-                          <th className="no-print py-3 text-right">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E5DEC9]">
-                        {filteredAttendances.map((row, idx) => {
-                          const sig = attendanceSignatures[row.id];
-                          return (
-                            <tr key={row.id}>
-                              <td className="py-3 pr-3 font-mono tabular-nums">{idx + 1}</td>
-                              <td className="py-3 pr-3 font-medium text-[#172B46]">
-                                {row.activityTitle}
-                              </td>
-                              <td className="py-3 pr-3 text-[#5C6575]">{row.activityDate || '-'}</td>
-                              <td className="py-3 pr-3 font-semibold text-[#172B46]">
-                                {row.memberName}
-                              </td>
-                              <td className="py-3 pr-3 text-[#5C6575]">{row.schoolName}</td>
-                              <td className="py-3 pr-3 font-semibold text-[#536B59]">
-                                {row.status}
-                              </td>
-                              <td className="py-3 pr-3 text-[#5C6575]">
-                                {formatTimestamp(row.submittedAt)}
-                              </td>
-                              <td className="py-3 pr-3">
-                                {sig?.signatureDataUrl ? (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setPreviewSig({
-                                        memberName: row.memberName,
-                                        activityTitle: row.activityTitle,
-                                        schoolName: row.schoolName,
-                                        dataUrl: sig.signatureDataUrl,
-                                      })
-                                    }
-                                    className="inline-flex items-center gap-1 rounded-lg border border-[#E5DEC9] bg-[#F8F5ED] p-1 hover:border-[#C66B4E]"
-                                  >
-                                    <img
-                                      src={sig.signatureDataUrl}
-                                      alt={`TTD ${row.memberName}`}
-                                      className="h-7 w-16 object-contain"
-                                    />
-                                  </button>
-                                ) : (
-                                  <span className="text-[#8C96A3]">-</span>
-                                )}
-                              </td>
-                              <td className="no-print py-3 text-right">
+                  <>
+                    {/* Mobile Vertical Attendance Cards */}
+                    <div className="space-y-3 md:hidden print:hidden">
+                      {filteredAttendances.map((row, idx) => {
+                        const sig = attendanceSignatures[row.id];
+                        return (
+                          <article
+                            key={row.id}
+                            className="rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-4 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-semibold text-[#172B46]">{row.memberName}</p>
+                                <p className="mt-0.5 text-[#5C6575]">{row.schoolName}</p>
+                              </div>
+                              <span className="shrink-0 font-mono text-[11px] text-[#8C96A3]">
+                                #{idx + 1}
+                              </span>
+                            </div>
+                            <p className="mt-2 font-medium text-[#172B46]">{row.activityTitle}</p>
+                            <p className="mt-0.5 text-[#5C6575]">
+                              {row.activityDate || '-'} ·{' '}
+                              <span className="font-semibold text-[#536B59]">{row.status}</span>
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[#8C96A3]">
+                              Dikirim: {formatTimestamp(row.submittedAt)}
+                            </p>
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E5DEC9]/70 pt-3">
+                              {sig?.signatureDataUrl ? (
                                 <button
                                   type="button"
-                                  onClick={() => setDeleteTarget({ kind: 'attendance', item: row })}
-                                  className="text-[#8C4A32] hover:underline"
+                                  onClick={() =>
+                                    setPreviewSig({
+                                      memberName: row.memberName,
+                                      activityTitle: row.activityTitle,
+                                      schoolName: row.schoolName,
+                                      dataUrl: sig.signatureDataUrl,
+                                    })
+                                  }
+                                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#E5DEC9] bg-white px-2.5 py-1 hover:border-[#C66B4E]"
                                 >
-                                  Hapus
+                                  <img
+                                    src={sig.signatureDataUrl}
+                                    alt={`TTD ${row.memberName}`}
+                                    className="h-7 w-16 object-contain"
+                                  />
+                                  <span className="text-[11px] font-semibold text-[#172B46]">
+                                    Lihat TTD
+                                  </span>
                                 </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                              ) : (
+                                <span className="text-[#8C96A3]">Tanpa tanda tangan</span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget({ kind: 'attendance', item: row })}
+                                className="inline-flex min-h-[40px] items-center rounded-full border border-[#C66B4E]/30 px-4 font-semibold text-[#8C4A32]"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop & Print Table */}
+                    <div className="hidden overflow-x-auto md:block print:block">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-[#E5DEC9] text-[#5C6575]">
+                          <tr>
+                            <th className="py-3 pr-3">No.</th>
+                            <th className="py-3 pr-3">Nama Kegiatan</th>
+                            <th className="py-3 pr-3">Tanggal</th>
+                            <th className="py-3 pr-3">Nama Guru</th>
+                            <th className="py-3 pr-3">Sekolah</th>
+                            <th className="py-3 pr-3">Status</th>
+                            <th className="py-3 pr-3">Waktu Kirim</th>
+                            <th className="py-3 pr-3">Tanda Tangan</th>
+                            <th className="no-print py-3 text-right">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E5DEC9]">
+                          {filteredAttendances.map((row, idx) => {
+                            const sig = attendanceSignatures[row.id];
+                            return (
+                              <tr key={row.id}>
+                                <td className="py-3 pr-3 font-mono tabular-nums">{idx + 1}</td>
+                                <td className="py-3 pr-3 font-medium text-[#172B46]">
+                                  {row.activityTitle}
+                                </td>
+                                <td className="py-3 pr-3 text-[#5C6575]">{row.activityDate || '-'}</td>
+                                <td className="py-3 pr-3 font-semibold text-[#172B46]">
+                                  {row.memberName}
+                                </td>
+                                <td className="py-3 pr-3 text-[#5C6575]">{row.schoolName}</td>
+                                <td className="py-3 pr-3 font-semibold text-[#536B59]">
+                                  {row.status}
+                                </td>
+                                <td className="py-3 pr-3 text-[#5C6575]">
+                                  {formatTimestamp(row.submittedAt)}
+                                </td>
+                                <td className="py-3 pr-3">
+                                  {sig?.signatureDataUrl ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPreviewSig({
+                                          memberName: row.memberName,
+                                          activityTitle: row.activityTitle,
+                                          schoolName: row.schoolName,
+                                          dataUrl: sig.signatureDataUrl,
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-lg border border-[#E5DEC9] bg-[#F8F5ED] p-1 hover:border-[#C66B4E]"
+                                    >
+                                      <img
+                                        src={sig.signatureDataUrl}
+                                        alt={`TTD ${row.memberName}`}
+                                        className="h-7 w-16 object-contain"
+                                      />
+                                    </button>
+                                  ) : (
+                                    <span className="text-[#8C96A3]">-</span>
+                                  )}
+                                </td>
+                                <td className="no-print py-3 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeleteTarget({ kind: 'attendance', item: row })}
+                                    className="text-[#8C4A32] hover:underline"
+                                  >
+                                    Hapus
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -2137,14 +2279,14 @@ export function AdminPage() {
 
           {/* TAB 9: ARSIP FORMULIR */}
           {tab === 'formulir' && (
-            <div className="glass-panel-solid rounded-[1.5rem] p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-2xl text-[#172B46]">
+            <div className="glass-panel-solid rounded-[1.5rem] p-4 sm:p-6">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <h2 className="font-serif text-xl text-[#172B46] sm:text-2xl">
                   Riwayat Arsip Formulir Konfirmasi ({confirmationForms.length})
                 </h2>
                 <Link
                   to="/formulir-keaktifan"
-                  className="rounded-full bg-[#172B46] px-4 py-2 text-xs font-semibold text-[#F8F5ED]"
+                  className="inline-flex min-h-[44px] w-fit items-center rounded-full bg-[#172B46] px-4 text-xs font-semibold text-[#F8F5ED]"
                 >
                   Buat Formulir Baru
                 </Link>
@@ -2740,23 +2882,28 @@ export function AdminPage() {
       {/* Add/Edit Member Modal */}
       {memberFormOpen && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSaveMember}
-            className="glass-panel-solid w-full max-w-lg space-y-4 rounded-[1.5rem] p-6 shadow-2xl"
+            className="glass-panel-solid w-full max-w-lg space-y-4 rounded-[1.5rem] p-4 shadow-2xl sm:p-6"
           >
-            <div className="flex items-center justify-between border-b border-[#E5DEC9] pb-3">
-              <h3 className="font-serif text-xl text-[#172B46]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E5DEC9] pb-3">
+              <h3 className="font-serif text-lg text-[#172B46] sm:text-xl">
                 {editingMember ? 'Ubah & Verifikasi Anggota' : 'Tambah Anggota Baru'}
               </h3>
-              <button type="button" onClick={() => setMemberFormOpen(false)}>
-                <X className="size-5 text-[#5C6575]" />
+              <button
+                type="button"
+                onClick={() => setMemberFormOpen(false)}
+                aria-label="Tutup jendela anggota"
+                className="grid size-11 shrink-0 place-items-center rounded-full border border-[#E5DEC9] text-[#5C6575] hover:text-[#172B46]"
+              >
+                <X className="size-4" />
               </button>
             </div>
-            <div className="max-h-[72vh] space-y-3 overflow-y-auto pr-1">
+            <div className="max-h-[70dvh] space-y-3 overflow-y-auto pr-1">
               {liveEditingMember && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/70 p-3 text-xs">
                   <div className="flex items-center gap-3">
@@ -2986,11 +3133,11 @@ export function AdminPage() {
       {/* Universal Delete Confirmation Dialog */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="glass-panel-solid max-w-md rounded-2xl p-6 shadow-xl">
+          <div className="glass-panel-solid w-full max-w-md rounded-2xl p-4 shadow-xl sm:p-6">
             <h3 className="font-serif text-xl text-[#172B46]">Konfirmasi Penghapusan</h3>
             <p className="mt-2 text-sm text-[#5C6575]">
               Apakah Anda yakin ingin menghapus{' '}
@@ -3005,18 +3152,18 @@ export function AdminPage() {
               </strong>
               ? Tindakan ini akan dicatat pada log aktivitas pengurus.
             </p>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex flex-wrap justify-end gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-full border border-[#E5DEC9] px-4 py-2 text-xs font-semibold"
+                className="min-h-[44px] rounded-full border border-[#E5DEC9] px-4 text-xs font-semibold"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="rounded-full bg-[#8C4A32] px-5 py-2 text-xs font-bold text-white"
+                className="min-h-[44px] rounded-full bg-[#8C4A32] px-5 text-xs font-bold text-white"
               >
                 Ya, Hapus Data
               </button>
@@ -3028,20 +3175,25 @@ export function AdminPage() {
       {/* Signature Preview Modal */}
       {previewSig && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="glass-panel-solid w-full max-w-md rounded-2xl p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#E5DEC9] pb-3">
-              <div>
-                <h3 className="font-serif text-xl text-[#172B46]">{previewSig.memberName}</h3>
+          <div className="glass-panel-solid w-full max-w-md rounded-2xl p-4 shadow-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-2 border-b border-[#E5DEC9] pb-3">
+              <div className="min-w-0">
+                <h3 className="truncate font-serif text-xl text-[#172B46]">{previewSig.memberName}</h3>
                 <p className="text-xs text-[#5C6575]">
                   {previewSig.activityTitle} · {previewSig.schoolName}
                 </p>
               </div>
-              <button type="button" onClick={() => setPreviewSig(null)}>
-                <X className="size-5 text-[#5C6575]" />
+              <button
+                type="button"
+                onClick={() => setPreviewSig(null)}
+                aria-label="Tutup pratinjau tanda tangan"
+                className="grid size-11 shrink-0 place-items-center rounded-full border border-[#E5DEC9] text-[#5C6575] hover:text-[#172B46]"
+              >
+                <X className="size-4" />
               </button>
             </div>
             <div className="mt-4 rounded-xl border border-[#E5DEC9] bg-white p-4">
@@ -3058,11 +3210,11 @@ export function AdminPage() {
       {/* Edit School Modal */}
       {editingSchool && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-[#172B46]/70 p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="glass-panel-solid w-full max-w-md space-y-4 rounded-2xl p-6 shadow-xl">
+          <div className="glass-panel-solid w-full max-w-md space-y-4 rounded-2xl p-4 shadow-xl sm:p-6">
             <h3 className="font-serif text-xl text-[#172B46]">Kelola Data Sekolah</h3>
             <input
               type="text"

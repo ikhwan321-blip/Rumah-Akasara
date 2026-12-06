@@ -48,13 +48,13 @@ export function ProgramPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1360px] space-y-12 px-5 py-14 lg:px-10">
-      <div>
-        <div className="glass-panel-cream rounded-[1.5rem] p-6 md:p-8">
+    <div className="mx-auto max-w-[1360px] space-y-8 px-4 py-10 sm:space-y-12 sm:px-5 sm:py-14 lg:px-10">
+      <div className="min-w-0">
+        <div className="glass-panel-cream rounded-[1.5rem] p-5 sm:p-6 md:p-8">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Program Kerja
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Program Kerja MGMP Bahasa Indonesia SMA
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575]">
@@ -144,13 +144,13 @@ export function ActivitiesPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-        <div>
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-5 sm:p-6 md:flex-row md:items-end md:p-8">
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Kegiatan Organisasi
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Agenda &amp; Dokumentasi Kegiatan
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575]">
@@ -160,7 +160,7 @@ export function ActivitiesPage() {
         </div>
         <Link
           to="/kehadiran"
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
         >
           <PenTool className="size-3.5 text-[#E5C895]" /> Isi Kehadiran Digital
         </Link>
@@ -253,13 +253,13 @@ export function NewsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1360px] space-y-12 px-5 py-14 lg:px-10">
+    <div className="mx-auto max-w-[1360px] space-y-8 px-4 py-10 sm:space-y-12 sm:px-5 sm:py-14 lg:px-10">
       <div>
-        <div className="glass-panel-cream rounded-[1.5rem] p-6 md:p-8">
+        <div className="glass-panel-cream rounded-[1.5rem] p-5 sm:p-6 md:p-8">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Informasi &amp; Berita
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Warta Resmi MGMP Bahasa Indonesia
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575]">
@@ -319,12 +319,12 @@ export function GalleryPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream rounded-[1.5rem] p-6 md:p-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream rounded-[1.5rem] p-5 sm:p-6 md:p-8">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
           Dokumentasi
         </p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+        <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
           Galeri Dokumentasi Resmi
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575]">
@@ -419,13 +419,13 @@ export function DocumentsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream flex flex-col justify-between gap-5 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-        <div>
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream flex flex-col justify-between gap-5 rounded-[1.5rem] p-5 sm:p-6 md:flex-row md:items-end md:p-8">
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Unduhan Dokumen
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Pusat Dokumen Resmi &amp; Formulir
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575]">
@@ -437,7 +437,7 @@ export function DocumentsPage() {
         <button
           type="button"
           onClick={() => setDriveModalOpen(true)}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
         >
           <FolderOpen className="size-4 text-[#C6A46A]" /> Telusuri Google Drive
         </button>
@@ -451,7 +451,7 @@ export function DocumentsPage() {
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 category === cat
                   ? 'bg-[#172B46] text-[#F8F5ED]'
                   : 'border border-[#E5DEC9] bg-white text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'
@@ -462,14 +462,14 @@ export function DocumentsPage() {
           ))}
         </div>
 
-        <div className="relative w-full lg:w-72">
+        <div className="relative w-full min-w-0 lg:w-72">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8C96A3]" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama atau deskripsi dokumen..."
-            className="h-10 w-full rounded-full border border-[#E5DEC9] bg-white pl-10 pr-4 text-xs text-[#172B46] outline-none focus:border-[#C66B4E]"
+            className="min-h-[44px] w-full rounded-full border border-[#E5DEC9] bg-white pl-10 pr-4 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
           />
         </div>
       </div>

@@ -220,13 +220,13 @@ export function ConfirmationFormPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 py-14 lg:px-10">
-      <div className="glass-panel-cream no-print flex flex-col justify-between gap-5 rounded-[1.5rem] p-6 md:flex-row md:items-end md:p-8">
-        <div>
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-5 sm:py-14 lg:px-10">
+      <div className="glass-panel-cream no-print flex flex-col justify-between gap-5 rounded-[1.5rem] p-5 sm:p-6 md:flex-row md:items-end md:p-8">
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
             Formulir Konfirmasi Keaktifan
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-[#172B46] md:text-5xl">
+          <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Formulir Resmi Per Sekolah (Draft Formulir)
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575]">
@@ -240,30 +240,30 @@ export function ConfirmationFormPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#172B46] px-4 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#172B46] px-4 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
           >
             <Printer className="size-3.5" /> Cetak A4
           </button>
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
           >
             <Download className="size-3.5 text-[#C66B4E]" /> Unduh PDF
           </button>
           <button
             type="button"
             onClick={handleDownloadDocx}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
           >
             <FileText className="size-3.5 text-[#536B59]" /> Unduh DOCX
           </button>
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[380px_1fr]">
+      <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[380px_1fr]">
         {/* Controls Sidebar (hidden on print) */}
-        <aside className="glass-panel-solid no-print space-y-4 rounded-[1.5rem] p-6">
+        <aside className="glass-panel-solid no-print min-w-0 space-y-4 rounded-[1.5rem] p-5 sm:p-6">
           <h2 className="font-serif text-xl text-[#172B46]">Pengaturan Dokumen</h2>
 
           <div>
@@ -274,7 +274,7 @@ export function ConfirmationFormPage() {
               id="cf-school"
               value={activeSchool.id}
               onChange={(e) => setSelectedSchoolId(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46]"
+              className="mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46]"
             >
               {identifiedSchools.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -480,7 +480,7 @@ export function ConfirmationFormPage() {
         </aside>
 
         {/* A4 Live Document Sheet matching Draft_Formulir_4f707745.pdf */}
-        <div className="glass-panel-solid print-document-sheet rounded-[1.5rem] p-8 md:p-12">
+        <div className="glass-panel-solid print-document-sheet min-w-0 rounded-[1.5rem] p-4 sm:p-8 md:p-12">
           {/* Official Kop Surat */}
           <div className="border-b-4 border-double border-[#172B46] pb-4 text-center text-[#172B46]">
             <p className="text-xs font-bold uppercase tracking-wider">
@@ -570,11 +570,11 @@ export function ConfirmationFormPage() {
           </div>
 
           {/* Signatory Area matching Draft_Formulir_4f707745.pdf */}
-          <div className="mt-10 grid grid-cols-2 gap-8 text-xs text-[#172B46]">
+          <div className="mt-8 grid grid-cols-1 gap-6 text-xs text-[#172B46] sm:mt-10 sm:grid-cols-2 sm:gap-8 print:grid-cols-2">
             <div>
-              <p className="mt-5">Mengetahui,</p>
+              <p className="sm:mt-5 print:mt-5">Mengetahui,</p>
               <p>Ketua MGMPS Bahasa Indonesia</p>
-              <div className="h-16" />
+              <div className="h-14 sm:h-16 print:h-16" />
               <p className="font-bold">
                 {chairName.trim() || '…………………………………..'}
               </p>
@@ -583,10 +583,10 @@ export function ConfirmationFormPage() {
               </p>
             </div>
 
-            <div className="pl-6">
+            <div className="sm:pl-6 print:pl-6">
               <p>Tangerang Selatan, {documentDate}</p>
               <p>Sekretaris MGMP Bahasa Indonesia</p>
-              <div className="h-16" />
+              <div className="h-14 sm:h-16 print:h-16" />
               <p className="font-bold underline underline-offset-2">
                 {secretaryName || OFFICIAL_ORG_IDENTITY.defaultSecretaryName}
               </p>
