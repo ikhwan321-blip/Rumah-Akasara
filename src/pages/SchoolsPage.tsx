@@ -132,7 +132,7 @@ export function SchoolsPage() {
               }
             }}
             aria-label="Filter jenis sekolah"
-            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-semibold text-[#172B46] outline-none sm:w-auto sm:text-xs"
+            className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm font-semibold text-[#172B46] outline-none focus:border-[#C66B4E] sm:w-auto sm:text-xs"
           >
             <option value="ALL">Semua Satuan Pendidikan</option>
             <option value="IDENTIFIED">Sekolah Teridentifikasi</option>
@@ -149,7 +149,7 @@ export function SchoolsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari sekolah, kelurahan, atau guru..."
-              className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white pl-10 pr-4 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-sm"
+              className="glass-control min-h-[44px] w-full rounded-xl pl-10 pr-4 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-sm"
             />
           </div>
         </div>
@@ -166,7 +166,7 @@ export function SchoolsPage() {
             }`}
           >
             <div className="min-w-0">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5DEC9] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#172B46]/10 pb-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C66B4E]">
                     {group.isUnidentified
@@ -195,7 +195,7 @@ export function SchoolsPage() {
                     <p className="mt-1 text-xs text-[#5C6575]">Wilayah: {group.district}</p>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-2 rounded-xl bg-[#F8F5ED] px-3 py-2 text-xs font-semibold text-[#172B46]">
+                <div className="glass-subcard flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#172B46]">
                   {group.isUnidentified ? (
                     <Building2 className="size-4 text-[#C66B4E]" />
                   ) : (
@@ -205,7 +205,7 @@ export function SchoolsPage() {
                 </div>
               </div>
 
-              <div className="mt-4 divide-y divide-[#E5DEC9] text-sm">
+              <div className="mt-4 divide-y divide-[#172B46]/10 text-sm">
                 {group.members.map((m) => (
                   <div
                     key={m.id}
@@ -227,7 +227,7 @@ export function SchoolsPage() {
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5DEC9] pt-4 text-xs">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#172B46]/10 pt-4 text-xs">
               <button
                 type="button"
                 onClick={() => openSchoolModal(group)}
@@ -299,21 +299,21 @@ export function SchoolsPage() {
                   value={modalTeacherSearch}
                   onChange={(e) => setModalTeacherSearch(e.target.value)}
                   placeholder="Cari nama guru, jabatan, atau bidang..."
-                  className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white pl-10 pr-4 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
+                  className="glass-control min-h-[44px] w-full rounded-xl pl-10 pr-4 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
                 />
               </div>
 
               {/* Mobile Vertical Cards inside School Modal (< md) */}
               <div className="space-y-2.5 md:hidden">
                 {modalFilteredMembers.length === 0 ? (
-                  <p className="rounded-2xl border border-[#E5DEC9] bg-white p-5 text-center text-xs text-[#5C6575]">
+                  <p className="glass-subcard rounded-2xl p-5 text-center text-xs text-[#5C6575]">
                     Tidak ada guru yang cocok dengan pencarian di sekolah ini.
                   </p>
                 ) : (
                   modalFilteredMembers.map((m) => (
                     <div
                       key={m.id}
-                      className="rounded-2xl border border-[#E5DEC9] bg-white p-4 text-xs"
+                      className="glass-subcard rounded-2xl p-4 text-xs"
                     >
                       <p className="font-serif text-base font-semibold text-[#172B46]">
                         {m.fullName}
@@ -333,9 +333,9 @@ export function SchoolsPage() {
               </div>
 
               {/* Desktop Table inside School Modal (>= md) */}
-              <div className="hidden overflow-x-auto rounded-2xl border border-[#E5DEC9] bg-white md:block">
+              <div className="glass-subcard hidden overflow-x-auto rounded-2xl md:block">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E5DEC9] bg-[#EFE9D9]/60 text-[#5C6575]">
+                  <thead className="border-b border-[#172B46]/10 bg-white/55 text-[#5C6575]">
                     <tr>
                       <th className="px-4 py-3">Nama Guru</th>
                       <th className="px-4 py-3">Jabatan Organisasi</th>
@@ -345,7 +345,7 @@ export function SchoolsPage() {
                       <th className="px-4 py-3">Status Data</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5DEC9]">
+                  <tbody className="divide-y divide-[#172B46]/10">
                     {modalFilteredMembers.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-4 py-6 text-center text-[#5C6575]">
@@ -378,7 +378,7 @@ export function SchoolsPage() {
                 <Link
                   to={`/direktori?schoolId=${encodeURIComponent(selectedSchool.id)}`}
                   onClick={() => setSelectedSchool(null)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46]"
+                  className="glass-control inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
                 >
                   Lihat di Direktori <ArrowRight className="size-3.5" />
                 </Link>

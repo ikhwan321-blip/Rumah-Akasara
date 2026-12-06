@@ -18,6 +18,15 @@ import {
   WidthType,
 } from 'docx';
 
+import {
+  handleDocumentDownloadProxy,
+  handleDriveOAuthCallback,
+  handleDriveOAuthStart,
+  handleDriveServerManage,
+  handleDriveServerStatus,
+  handleDriveServerUpload,
+} from './server-lib/routeHandlers.ts';
+
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -39,7 +48,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const workspaceJsonParser = express.json({ limit: '12mb' });
 const defaultJsonParser = express.json({ limit: '1mb' });
 app.use((req, res, next) => {
-  if (req.path.startsWith('/api/admin/workspace')) {
+  if (req.path.startsWith('/api/admin/workspace') || req.path.startsWith('/api/drive')) {
     return workspaceJsonParser(req, res, next);
   }
   return defaultJsonParser(req, res, next);
@@ -1667,6 +1676,16 @@ workspaceRouter.get('/backup/:fileId', async (req, res) => {
 });
 
 app.use('/api/admin/workspace', workspaceRouter);
+
+// Unified Supabase + Server Google Drive OAuth & Document Proxy Routes (Parity with /api/*.ts on Vercel)
+app.get('/api/dokumen/unduh', (req, res) => void handleDocumentDownloadProxy(req, res));
+app.all('/api/drive/oauth-start', (req, res) => void handleDriveOAuthStart(req, res));
+app.get(['/api/drive/oauth-callback', '/api/drive/oauth-callback/'], (req, res) =>
+  void handleDriveOAuthCallback(req, res)
+);
+app.get('/api/drive/status', (req, res) => void handleDriveServerStatus(req, res));
+app.post('/api/drive/upload', (req, res) => void handleDriveServerUpload(req, res));
+app.all('/api/drive/manage', (req, res) => void handleDriveServerManage(req, res));
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {

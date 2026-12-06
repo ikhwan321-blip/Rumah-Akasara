@@ -137,7 +137,7 @@ export function ProfilePage() {
               </div>
 
               {/* Misi Strategis */}
-              <div className="rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED] p-6">
+              <div className="glass-subcard rounded-2xl p-6">
                 <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C66B4E]">
                   <BookOpen className="size-4" /> Misi Strategis
                 </p>
@@ -154,7 +154,7 @@ export function ProfilePage() {
               </div>
 
               {/* Tujuan Program */}
-              <div className="rounded-2xl border border-[#E5DEC9] bg-[#EFE9D9]/45 p-6">
+              <div className="glass-subcard rounded-2xl p-6">
                 <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#536B59]">
                   <Target className="size-4" /> Tujuan Organisasi &amp; Program
                 </p>
@@ -162,7 +162,7 @@ export function ProfilePage() {
                   {OFFICIAL_PROPOSAL_2026_2029.tujuanProgram.map((goal, idx) => (
                     <div
                       key={idx}
-                      className="flex items-start gap-3 rounded-xl border border-[#E5DEC9] bg-white p-4 text-xs leading-6 text-[#30343B]"
+                      className="glass-subcard flex items-start gap-3 rounded-xl p-4 text-xs leading-6 text-[#30343B]"
                     >
                       <span className="font-serif text-base font-bold text-[#C66B4E]">
                         0{idx + 1}
@@ -177,7 +177,7 @@ export function ProfilePage() {
               {profileItems.length > 0 && (
                 <div className="space-y-4 pt-2">
                   {profileItems.map((item) => (
-                    <div key={item.id} className="rounded-xl bg-[#F8F5ED] p-5">
+                    <div key={item.id} className="glass-subcard rounded-xl p-5">
                       <h3 className="font-serif text-xl text-[#172B46]">{item.title}</h3>
                       <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[#30343B]">
                         {item.content}
@@ -341,7 +341,7 @@ export function StructurePage() {
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <div className="rounded-xl bg-white/80 p-4">
+          <div className="glass-subcard rounded-xl p-4">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#C66B4E]">
               Penanggung Jawab
             </p>
@@ -350,7 +350,7 @@ export function StructurePage() {
             </p>
             <p className="mt-0.5 text-[#5C6575]">{OFFICIAL_SK_2026_2029.penanggungJawab.role}</p>
           </div>
-          <div className="rounded-xl bg-white/80 p-4">
+          <div className="glass-subcard rounded-xl p-4">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#C66B4E]">
               Penasehat
             </p>
@@ -363,7 +363,7 @@ export function StructurePage() {
               ))}
             </div>
           </div>
-          <div className="rounded-xl bg-white/80 p-4">
+          <div className="glass-subcard rounded-xl p-4">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#C66B4E]">
               Pembina &amp; Pimpinan Aktif Portal
             </p>
@@ -371,7 +371,7 @@ export function StructurePage() {
               {OFFICIAL_SK_2026_2029.pembina.name}
             </p>
             <p className="mt-0.5 text-[#5C6575]">{OFFICIAL_SK_2026_2029.pembina.role}</p>
-            <div className="mt-2 border-t border-[#E5DEC9] pt-2 text-[11px] text-[#5C6575]">
+            <div className="mt-2 border-t border-[#172B46]/10 pt-2 text-[11px] text-[#5C6575]">
               {settingsOverrides.map((ov) => (
                 <span key={ov.role} className="mr-3 inline-block">
                   {ov.role}: <strong className="text-[#172B46]">{ov.name}</strong>
@@ -409,7 +409,7 @@ export function StructurePage() {
             </div>
 
             {group.items.length === 0 ? (
-              <p className="mt-5 rounded-xl bg-[#F8F5ED] p-4 text-xs leading-6 text-[#5C6575]">
+              <p className="glass-subcard mt-5 rounded-xl p-4 text-xs leading-6 text-[#5C6575]">
                 Belum tersedia entri terverifikasi untuk jabatan {group.role} pada basis data saat
                 ini.
               </p>
@@ -418,7 +418,7 @@ export function StructurePage() {
                 {group.items.map((person) => (
                   <div
                     key={person.id}
-                    className="flex items-start gap-3.5 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/50 p-4"
+                    className="glass-subcard flex items-start gap-3.5 rounded-xl p-4"
                   >
                     <MemberAvatar
                       memberId={person.id}
@@ -500,7 +500,7 @@ export function StructurePage() {
                   Koordinator Bidang
                 </p>
                 {group.coordinators.length === 0 ? (
-                  <p className="mt-2 rounded-xl bg-[#F8F5ED] p-3 text-xs text-[#5C6575]">
+                  <p className="glass-subcard mt-2 rounded-xl p-3 text-xs text-[#5C6575]">
                     Belum tercatat.
                   </p>
                 ) : (
@@ -508,7 +508,7 @@ export function StructurePage() {
                     {group.coordinators.map((person) => (
                       <div
                         key={person.id}
-                        className="flex items-start gap-3 rounded-xl border border-[#C6A46A]/50 bg-[#F8F5ED] p-3.5"
+                        className="glass-subcard flex items-start gap-3 rounded-xl border-[#C6A46A]/50 p-3.5"
                       >
                         <MemberAvatar
                           memberId={person.id}
@@ -560,7 +560,7 @@ export function StructurePage() {
                   Anggota Bidang
                 </p>
                 {group.divisionMembers.length === 0 ? (
-                  <p className="mt-2 rounded-xl bg-[#F8F5ED] p-3 text-xs text-[#5C6575]">
+                  <p className="glass-subcard mt-2 rounded-xl p-3 text-xs text-[#5C6575]">
                     Belum tercatat.
                   </p>
                 ) : (
@@ -568,7 +568,7 @@ export function StructurePage() {
                     {group.divisionMembers.map((person) => (
                       <div
                         key={person.id}
-                        className="flex items-start gap-3 rounded-xl border border-[#E5DEC9] bg-white p-3.5"
+                        className="glass-subcard flex items-start gap-3 rounded-xl p-3.5"
                       >
                         <MemberAvatar
                           memberId={person.id}

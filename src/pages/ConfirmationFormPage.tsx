@@ -247,14 +247,14 @@ export function ConfirmationFormPage() {
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+            className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
           >
             <Download className="size-3.5 text-[#C66B4E]" /> Unduh PDF
           </button>
           <button
             type="button"
             onClick={handleDownloadDocx}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+            className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
           >
             <FileText className="size-3.5 text-[#536B59]" /> Unduh DOCX
           </button>
@@ -274,7 +274,7 @@ export function ConfirmationFormPage() {
               id="cf-school"
               value={activeSchool.id}
               onChange={(e) => setSelectedSchoolId(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             >
               {identifiedSchools.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -293,7 +293,7 @@ export function ConfirmationFormPage() {
               type="text"
               value={formNumber}
               onChange={(e) => setFormNumber(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-10 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
           </div>
 
@@ -306,7 +306,7 @@ export function ConfirmationFormPage() {
               type="text"
               value={documentDate}
               onChange={(e) => setDocumentDate(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-10 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
           </div>
 
@@ -329,7 +329,7 @@ export function ConfirmationFormPage() {
               value={chairName}
               onChange={(e) => setChairName(e.target.value)}
               placeholder="Kosongkan untuk garis titik-titik (Draft PDF)"
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-10 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
             <label htmlFor="cf-chair-nip" className="mt-3 block text-xs font-bold text-[#172B46]">
               NIP Ketua (Opsional)
@@ -340,11 +340,11 @@ export function ConfirmationFormPage() {
               value={chairNip}
               onChange={(e) => setChairNip(e.target.value)}
               placeholder="Kosongkan jika belum diisi"
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-10 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
           </div>
 
-          <div className="border-t border-[#E5DEC9] pt-4">
+          <div className="border-t border-[#172B46]/10 pt-4">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="cf-sec" className="block text-xs font-bold text-[#172B46]">
                 Sekretaris MGMP
@@ -368,7 +368,7 @@ export function ConfirmationFormPage() {
               type="text"
               value={secretaryName}
               onChange={(e) => setSecretaryName(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-10 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
             <label htmlFor="cf-sec-nip" className="mt-3 block text-xs font-bold text-[#172B46]">
               NIP Sekretaris (Opsional)
@@ -379,13 +379,13 @@ export function ConfirmationFormPage() {
               value={secretaryNip}
               onChange={(e) => setSecretaryNip(e.target.value)}
               placeholder="Kosongkan jika belum diisi"
-              className="mt-1.5 h-10 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-10 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
           </div>
 
           {/* Inline Row Editor before printing/downloading */}
           {schoolRows.length > 0 && (
-            <div className="border-t border-[#E5DEC9] pt-4">
+            <div className="border-t border-[#172B46]/10 pt-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-[#172B46]">
                   Lengkapi Kolom Sebelum Cetak ({schoolRows.length} Guru)
@@ -404,7 +404,7 @@ export function ConfirmationFormPage() {
                 {schoolRows.map((row) => (
                   <div
                     key={row.memberId}
-                    className="rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-3 text-[11px]"
+                    className="glass-subcard rounded-xl p-3 text-[11px]"
                   >
                     <p className="truncate font-semibold text-[#172B46]">
                       {row.no}. {row.fullName}
@@ -415,7 +415,7 @@ export function ConfirmationFormPage() {
                         onChange={(e) =>
                           updateRowEdit(row.memberId, { employmentStatus: e.target.value })
                         }
-                        className="h-8 rounded-lg border border-[#E5DEC9] bg-white px-2 text-[11px]"
+                        className="glass-control h-8 rounded-lg px-2 text-[11px] outline-none"
                       >
                         <option value="Belum tersedia">Belum tersedia</option>
                         <option value="PNS">PNS</option>
@@ -427,7 +427,7 @@ export function ConfirmationFormPage() {
                         onChange={(e) =>
                           updateRowEdit(row.memberId, { membershipStatus: e.target.value })
                         }
-                        className="h-8 rounded-lg border border-[#E5DEC9] bg-white px-2 text-[11px]"
+                        className="glass-control h-8 rounded-lg px-2 text-[11px] outline-none"
                       >
                         <option value="Belum diperbarui">Belum diperbarui</option>
                         <option value="AKTIF">AKTIF</option>
@@ -438,7 +438,7 @@ export function ConfirmationFormPage() {
                         value={row.phone}
                         onChange={(e) => updateRowEdit(row.memberId, { phone: e.target.value })}
                         placeholder="Nomor telepon (kosongkan jika belum ada)"
-                        className="col-span-2 h-8 rounded-lg border border-[#E5DEC9] bg-white px-2 text-[11px]"
+                        className="glass-control col-span-2 h-8 rounded-lg px-2 text-[11px] outline-none"
                       />
                     </div>
                   </div>

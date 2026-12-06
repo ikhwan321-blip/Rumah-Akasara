@@ -284,7 +284,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
         </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E5DEC9] pt-3 text-xs">
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#172B46]/10 pt-3 text-xs">
         <span className="min-w-0 truncate font-medium text-[#536B59]">
           {getCompletenessText(m)}
         </span>
@@ -322,7 +322,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="hidden rounded-full border border-[#E5DEC9] bg-white p-1 md:inline-flex">
+          <div className="glass-control hidden rounded-full p-1 md:inline-flex">
             <button
               type="button"
               onClick={() => setViewMode('table')}
@@ -345,7 +345,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E] active:scale-[0.98]"
+            className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E] active:scale-[0.98]"
           >
             <Download className="size-3.5 text-[#C66B4E]" /> Unduh CSV
           </button>
@@ -393,7 +393,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             }}
             aria-label="Cari anggota direktori"
             placeholder="Cari nama guru, jabatan, bidang, atau sekolah..."
-            className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white pl-10 pr-10 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-sm"
+            className="glass-control min-h-[44px] w-full rounded-xl pl-10 pr-10 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-sm"
           />
           {searchText && (
             <button
@@ -417,7 +417,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             setPage(1);
           }}
           aria-label="Filter sekolah asal"
-          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-medium text-[#172B46] outline-none sm:text-xs"
+          className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
         >
           <option value="ALL">Semua Sekolah</option>
           {schools.map((s) => (
@@ -434,7 +434,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             setPage(1);
           }}
           aria-label="Filter bidang kepengurusan"
-          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-medium text-[#172B46] outline-none sm:text-xs"
+          className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
         >
           <option value="ALL">Semua Bidang</option>
           {DIVISION_OPTIONS.filter(Boolean).map((div) => (
@@ -452,7 +452,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             setPage(1);
           }}
           aria-label="Filter jabatan organisasi"
-          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-medium text-[#172B46] outline-none sm:text-xs"
+          className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
         >
           <option value="ALL">Semua Jabatan</option>
           {uniquePositions.map((pos) => (
@@ -470,7 +470,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
               setPage(1);
             }}
             aria-label="Filter kelengkapan data"
-            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-2.5 text-sm font-medium text-[#172B46] outline-none sm:text-xs"
+            className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-2.5 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
           >
             <option value="ALL">Semua Data</option>
             <option value="COMPLETE">Terverifikasi</option>
@@ -480,7 +480,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
             aria-label="Urutkan anggota"
-            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-2.5 text-sm font-medium text-[#172B46] outline-none sm:text-xs"
+            className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-2.5 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
           >
             <option value="source">Urutan Standar</option>
             <option value="name-asc">Nama A–Z</option>
@@ -532,7 +532,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
               <div className="glass-panel-solid mt-6 overflow-hidden rounded-[1.5rem]">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-[#E5DEC9] bg-[#EFE9D9]/60 text-xs font-bold uppercase tracking-[0.08em] text-[#5C6575]">
+                    <thead className="border-b border-[#172B46]/10 bg-white/55 text-xs font-bold uppercase tracking-[0.08em] text-[#5C6575]">
                       <tr>
                         <th className="px-5 py-3.5">Nama Anggota</th>
                         <th className="px-5 py-3.5">Asal Sekolah</th>
@@ -542,9 +542,9 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
                         <th className="px-5 py-3.5 text-right">Detail</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5DEC9]">
+                    <tbody className="divide-y divide-[#172B46]/10">
                       {visible.map((m) => (
-                        <tr key={m.id} className="hover:bg-[#F8F5ED]/60">
+                        <tr key={m.id} className="hover:bg-white/60">
                           <td className="px-5 py-3.5 font-semibold text-[#172B46]">
                             <div className="flex items-center gap-3">
                               <MemberAvatar
@@ -643,7 +643,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
               setPage(1);
             }}
             aria-label="Jumlah data per halaman"
-            className="min-h-[40px] rounded-lg border border-[#E5DEC9] bg-white px-2.5 text-xs text-[#172B46]"
+            className="glass-control min-h-[40px] rounded-lg px-2.5 text-xs text-[#172B46] outline-none"
           >
             <option value={10}>10 / hal</option>
             <option value={25}>25 / hal</option>
@@ -657,7 +657,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             type="button"
             disabled={safePage <= 1}
             onClick={() => setPage(safePage - 1)}
-            className="min-h-[44px] rounded-full border border-[#E5DEC9] bg-white px-4 font-semibold text-[#172B46] disabled:opacity-40 sm:min-h-[38px]"
+            className="glass-control min-h-[44px] rounded-full px-4 font-semibold text-[#172B46] disabled:opacity-40 sm:min-h-[38px]"
           >
             Sebelumnya
           </button>
@@ -668,7 +668,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             type="button"
             disabled={safePage >= maxPage}
             onClick={() => setPage(safePage + 1)}
-            className="min-h-[44px] rounded-full border border-[#E5DEC9] bg-white px-4 font-semibold text-[#172B46] disabled:opacity-40 sm:min-h-[38px]"
+            className="glass-control min-h-[44px] rounded-full px-4 font-semibold text-[#172B46] disabled:opacity-40 sm:min-h-[38px]"
           >
             Berikutnya
           </button>
@@ -703,7 +703,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
             </div>
 
             <div className="max-h-[78dvh] space-y-4 overflow-y-auto p-4 text-sm sm:p-6">
-              <div className="flex flex-col gap-4 rounded-2xl border border-[#E5DEC9] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="glass-subcard flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3.5">
                   <MemberAvatar
                     memberId={liveDetailMember.id}
@@ -756,7 +756,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
                 )}
               </div>
 
-              <dl className="divide-y divide-[#E5DEC9] rounded-2xl border border-[#E5DEC9] bg-white px-4">
+              <dl className="glass-subcard divide-y divide-[#172B46]/10 rounded-2xl px-4">
                 <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:gap-4">
                   <dt className="shrink-0 text-xs text-[#5C6575]">Asal Sekolah</dt>
                   <dd className="min-w-0 break-words font-semibold text-[#172B46] sm:text-right">
@@ -820,7 +820,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
               </dl>
 
               {isAdmin ? (
-                <div className="rounded-2xl border border-[#536B59]/30 bg-white p-4 text-xs">
+                <div className="glass-subcard rounded-2xl border-[#536B59]/30 p-4 text-xs">
                   <p className="font-bold uppercase tracking-[0.14em] text-[#536B59]">
                     Informasi Khusus Pengurus
                   </p>
@@ -847,7 +847,7 @@ export function MemberDirectoryView({ embedded = false }: MemberDirectoryViewPro
                   )}
                 </div>
               ) : (
-                <p className="rounded-xl bg-[#EFE9D9] px-4 py-3 text-xs text-[#5C6575]">
+                <p className="glass-subcard rounded-xl px-4 py-3 text-xs text-[#5C6575]">
                   Nomor telepon dan email pribadi tidak ditampilkan pada halaman publik demi
                   perlindungan privasi anggota.
                 </p>

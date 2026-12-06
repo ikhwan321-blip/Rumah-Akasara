@@ -191,7 +191,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={closePanel}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E5DEC9] bg-white/90 px-6 text-xs font-bold text-[#172B46] shadow-md hover:border-[#C66B4E] hover:text-[#C66B4E] active:scale-[0.98] sm:w-auto"
+                className="glass-control inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-6 text-xs font-bold text-[#172B46] shadow-md hover:border-[#C66B4E] hover:text-[#C66B4E] active:scale-[0.98] sm:w-auto"
               >
                 <ArrowLeft className="size-4" /> Kembali ke Beranda Panel Utama
               </button>
@@ -350,7 +350,7 @@ export function HomePage() {
             </section>
 
             {/* 2. DASHBOARD NAVIGATION PANELS GRID + RINGKASAN INFORMASI */}
-            <div className="relative z-10 space-y-8 bg-[#0E1C30]/28 pb-12 pt-7 sm:space-y-10 sm:pb-16 sm:pt-9">
+            <div className="relative z-10 space-y-8 bg-[#0E1C30]/10 pb-12 pt-7 sm:space-y-10 sm:pb-16 sm:pt-9">
               {/* Navigation Panel Grid (7 Interactive Cards) */}
               <section className="mx-auto max-w-[1360px] px-4 sm:px-5 lg:px-10">
                 <div className="glass-panel-cream flex flex-col justify-between gap-3 rounded-[1.5rem] p-5 sm:flex-row sm:items-end sm:p-6">
@@ -377,7 +377,7 @@ export function HomePage() {
                         key={panel.id}
                         type="button"
                         onClick={() => openPanel(panel.id)}
-                        className="glass-panel panel-card-interactive group flex min-h-[164px] w-full min-w-0 flex-col justify-between rounded-[1.25rem] p-5 text-left hover:bg-white/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#172B46]"
+                        className="glass-panel panel-card-interactive group flex min-h-[164px] w-full min-w-0 flex-col justify-between rounded-[1.25rem] p-5 text-left hover:border-white/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#172B46]"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center justify-between gap-3">
@@ -432,7 +432,7 @@ export function HomePage() {
                       </div>
 
                       {portalSettings?.announcementBanner && (
-                        <div className="mt-4 rounded-xl border border-[#C6A46A]/45 bg-[#F8F5ED] p-4 text-sm leading-relaxed text-[#172B46]">
+                        <div className="glass-subcard mt-4 rounded-xl border-[#C6A46A]/45 p-4 text-sm leading-relaxed text-[#172B46]">
                           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8C4A32]">
                             Pengumuman Pengurus
                           </p>
@@ -480,7 +480,7 @@ export function HomePage() {
                       </Link>
                       <Link
                         to="/formulir-keaktifan"
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#172B46]/20 bg-white px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+                        className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
                       >
                         <FileText className="size-3.5 text-[#C66B4E]" /> Cetak Formulir A4
                       </Link>

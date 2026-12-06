@@ -7,20 +7,21 @@ import {
   ExternalLink,
   FileSpreadsheet,
   FileText,
-  FolderOpen,
   Image as ImageIcon,
+  Loader2,
   MapPin,
   Newspaper,
   PenTool,
   Search,
+  ShieldCheck,
   Target,
   UserCheck,
 } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
 import { SearchGroundingPanel } from '../components/SearchGroundingPanel';
-import { DrivePickerModal } from '../components/DrivePickerModal';
 import { ProposalProgramSection } from '../components/ProposalProgramSection';
-import { downloadDriveFileAsBuffer, type DriveFileItem } from '../lib/driveApi';
+import { handlePortalDocumentDownload } from '../lib/documentActions';
+import type { DocumentItem } from '../types/portal';
 
 function EmptyOfficialState({
   label,
@@ -93,7 +94,7 @@ export function ProgramPage() {
                   </div>
                   <h2 className="mt-3 font-serif text-2xl text-[#172B46]">{prog.title}</h2>
                   {prog.goalText && (
-                    <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#F8F5ED] p-3 text-xs text-[#172B46]">
+                    <div className="glass-subcard mt-3 flex items-start gap-2 rounded-xl p-3 text-xs text-[#172B46]">
                       <Target className="mt-0.5 size-3.5 shrink-0 text-[#536B59]" />
                       <div>
                         <span className="font-bold uppercase tracking-wider text-[#536B59]">
@@ -108,7 +109,7 @@ export function ProgramPage() {
                   </p>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5DEC9] pt-4 text-xs text-[#5C6575]">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#172B46]/10 pt-4 text-xs text-[#5C6575]">
                   <span className="inline-flex items-center gap-1.5">
                     <UserCheck className="size-3.5 text-[#C66B4E]" />
                     Penanggung Jawab: <strong>{prog.picName || prog.author || 'Pengurus'}</strong>
@@ -228,7 +229,7 @@ export function ActivitiesPage() {
                   </p>
                 </div>
 
-                <div className="mt-5 border-t border-[#E5DEC9] pt-4">
+                <div className="mt-5 border-t border-[#172B46]/10 pt-4">
                   <Link
                     to={`/kehadiran?activityId=${encodeURIComponent(item.id)}`}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#172B46] hover:text-[#C66B4E]"
@@ -383,14 +384,19 @@ const DOC_CATEGORIES = [
 ] as const;
 
 export function DocumentsPage() {
-  const { documents, notify } = usePortal();
+  const { documents, portalSettings, isAdmin, notify } = usePortal();
   const [category, setCategory] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
-  const [driveModalOpen, setDriveModalOpen] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const publicDocs = useMemo(
+    () => documents.filter((d) => d.visibility !== 'internal'),
+    [documents]
+  );
 
   const visibleDocs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return documents.filter((d) => {
+    return publicDocs.filter((d) => {
       if (category !== 'Semua' && d.category !== category) return false;
       if (!q) return true;
       return (
@@ -399,22 +405,24 @@ export function DocumentsPage() {
         d.fileType.toLowerCase().includes(q)
       );
     });
-  }, [documents, category, searchQuery]);
+  }, [publicDocs, category, searchQuery]);
 
-  const handleDownloadFromDrive = async (file: DriveFileItem, accessToken: string) => {
+  const onDownloadDoc = async (docItem: DocumentItem) => {
+    setDownloadingId(docItem.id);
     try {
-      const buf = await downloadDriveFileAsBuffer(accessToken, file.id, file.mimeType);
-      const blob = new Blob([buf]);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      a.click();
-      URL.revokeObjectURL(url);
-      setDriveModalOpen(false);
-      notify('success', `Berkas "${file.name}" berhasil diunduh dari Google Drive.`);
+      const res = await handlePortalDocumentDownload(
+        docItem,
+        portalSettings?.secretariatAddress
+      );
+      if (!res.ok) {
+        notify('error', res.error || 'Gagal mengunduh dokumen.');
+      } else {
+        notify('success', `Mengunduh "${docItem.documentName}".`);
+      }
     } catch (err: unknown) {
-      notify('error', err instanceof Error ? err.message : 'Gagal mengunduh dari Google Drive.');
+      notify('error', err instanceof Error ? err.message : 'Gagal memproses unduhan dokumen.');
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -423,24 +431,31 @@ export function DocumentsPage() {
       <div className="glass-panel-cream flex flex-col justify-between gap-5 rounded-[1.5rem] p-5 sm:p-6 md:flex-row md:items-end md:p-8">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C66B4E]">
-            Unduhan Dokumen
+            Unduhan Dokumen Publik
           </p>
           <h1 className="fluid-page-title mt-2 font-serif font-semibold text-[#172B46]">
             Pusat Dokumen Resmi &amp; Formulir
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5C6575]">
-            Unduh kedua dokumen sumber PDF resmi, format formulir DOCX, template direktori Excel 4
-            kolom, serta dokumen administrasi organisasi lainnya.
+            Seluruh dokumen resmi PDF, formulir DOCX, template direktori Excel 4 kolom, serta arsip
+            publik MGMP dapat diunduh langsung oleh pengunjung tanpa login.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDriveModalOpen(true)}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
-        >
-          <FolderOpen className="size-4 text-[#C6A46A]" /> Telusuri Google Drive
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="glass-subcard inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-semibold text-[#172B46]">
+            <ShieldCheck className="size-4 text-[#536B59]" />
+            <span>{publicDocs.length} Dokumen Siap Unduh</span>
+          </div>
+          {isAdmin && (
+            <Link
+              to="/admin?tab=dokumen"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-semibold text-[#F8F5ED] hover:bg-[#C66B4E]"
+            >
+              Kelola Dokumen &amp; Drive
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Search & Category Filter */}
@@ -454,7 +469,7 @@ export function DocumentsPage() {
               className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 category === cat
                   ? 'bg-[#172B46] text-[#F8F5ED]'
-                  : 'border border-[#E5DEC9] bg-white text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'
+                  : 'glass-control text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'
               }`}
             >
               {cat}
@@ -469,7 +484,7 @@ export function DocumentsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama atau deskripsi dokumen..."
-            className="min-h-[44px] w-full rounded-full border border-[#E5DEC9] bg-white pl-10 pr-4 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
+            className="glass-control min-h-[44px] w-full rounded-full pl-10 pr-4 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
           />
         </div>
       </div>
@@ -482,48 +497,47 @@ export function DocumentsPage() {
         />
       ) : (
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {visibleDocs.map((docItem) => (
-            <div
-              key={docItem.id}
-              className="glass-panel flex flex-col justify-between rounded-[1.5rem] p-6"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#C66B4E]">{docItem.category}</span>
-                  <span className="font-mono font-bold text-[#172B46]">{docItem.fileType}</span>
+          {visibleDocs.map((docItem) => {
+            const isBusy = downloadingId === docItem.id;
+            return (
+              <div
+                key={docItem.id}
+                className="glass-panel flex flex-col justify-between rounded-[1.5rem] p-6"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#C66B4E]">{docItem.category}</span>
+                    <span className="font-mono font-bold text-[#172B46]">{docItem.fileType}</span>
+                  </div>
+                  <h2 className="mt-3 font-serif text-xl text-[#172B46]">{docItem.documentName}</h2>
+                  <p className="mt-2 text-sm leading-6 text-[#5C6575]">{docItem.description}</p>
+                  <p className="mt-3 text-xs text-[#8C96A3]">
+                    Pengunggah: {docItem.uploadedBy || 'Sekretariat'} · {docItem.fileSize || 'Resmi'}
+                  </p>
                 </div>
-                <h2 className="mt-3 font-serif text-xl text-[#172B46]">{docItem.documentName}</h2>
-                <p className="mt-2 text-sm leading-6 text-[#5C6575]">{docItem.description}</p>
-                <p className="mt-3 text-xs text-[#8C96A3]">
-                  Pengunggah: {docItem.uploadedBy || 'Sekretariat'} · {docItem.fileSize || 'Resmi'}
-                </p>
+                <div className="mt-5 border-t border-[#172B46]/10 pt-4">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void onDownloadDoc(docItem)}
+                    className="inline-flex min-h-[40px] items-center gap-2 text-xs font-bold text-[#172B46] hover:text-[#C66B4E] disabled:opacity-60"
+                  >
+                    {isBusy ? (
+                      <Loader2 className="size-4 animate-spin text-[#C66B4E]" />
+                    ) : docItem.fileType === 'XLSX' ? (
+                      <FileSpreadsheet className="size-4 text-[#536B59]" />
+                    ) : (
+                      <FileText className="size-4 text-[#C66B4E]" />
+                    )}
+                    {isBusy ? 'Menyiapkan Berkas...' : 'Unduh / Buka Dokumen'}
+                    {!isBusy && <Download className="size-3.5" />}
+                  </button>
+                </div>
               </div>
-              <div className="mt-5 border-t border-[#E5DEC9] pt-4">
-                <a
-                  href={docItem.storageUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 text-xs font-bold text-[#172B46] hover:text-[#C66B4E]"
-                >
-                  {docItem.fileType === 'XLSX' ? (
-                    <FileSpreadsheet className="size-4 text-[#536B59]" />
-                  ) : (
-                    <FileText className="size-4 text-[#C66B4E]" />
-                  )}
-                  Unduh / Buka Dokumen <Download className="size-3.5" />
-                </a>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
-
-      <DrivePickerModal
-        open={driveModalOpen}
-        onClose={() => setDriveModalOpen(false)}
-        onSelectFile={handleDownloadFromDrive}
-        title="Unduh Dokumen dari Google Drive"
-      />
     </div>
   );
 }

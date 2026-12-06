@@ -10,13 +10,18 @@ import {
   ClipboardCheck,
   ClipboardList,
   Cloud,
+  Database,
   Download,
+  Eye,
   FileCheck2,
   FileSpreadsheet,
   FileText,
   FolderOpen,
+  HardDrive,
   History,
+  KeyRound,
   LayoutDashboard,
+  Lock,
   LogOut,
   Newspaper,
   Pencil,
@@ -39,6 +44,26 @@ import { DrivePickerModal } from '../components/DrivePickerModal';
 import { WorkspaceAdminTab } from '../components/WorkspaceAdminTab';
 import { MemberAvatar } from '../components/MemberAvatar';
 import { PhotoCropModal } from '../components/PhotoCropModal';
+import { handlePortalDocumentDownload } from '../lib/documentActions';
+import { getSupabaseClient } from '../lib/supabase';
+import {
+  deleteAttendanceInSupabase,
+  deleteContentInSupabase,
+  deleteDocumentInSupabase,
+  deleteMemberInSupabase,
+  deleteServerDriveDocument,
+  downloadFullPortalBackupJson,
+  fetchServerDriveStatus,
+  reviewMembershipUpdateInSupabase,
+  saveContentInSupabase,
+  saveDocumentInSupabase,
+  saveMemberInSupabase,
+  savePortalSettingsInSupabase,
+  startServerDriveOAuthPopup,
+  updateSchoolInSupabase,
+  updateServerDriveDocument,
+  uploadDocumentViaServerDrive,
+} from '../lib/supabaseStore';
 import { uploadMemberPhotoToDrive } from '../lib/workspaceApi';
 import {
   exportAttendanceToExcel,
@@ -81,6 +106,7 @@ import type {
   MemberPublic,
   OrganizationContentItem,
   SchoolRecord,
+  ServerDriveStatus,
 } from '../types/portal';
 
 type AdminTab =
@@ -138,11 +164,16 @@ export function AdminPage() {
     user,
     authReady,
     isAdmin,
+    activeBackend,
     driveAccessToken,
     workspaceConfig,
     members,
+    memberPhotos,
     schools,
+    bidangList,
+    jabatanList,
     documents,
+    internalDocuments,
     portalSettings,
     privateMembers,
     membershipUpdates,
@@ -151,7 +182,9 @@ export function AdminPage() {
     attendances,
     attendanceSignatures,
     activityLogs,
+    userRoles,
     pendingSyncCount,
+    refreshPortalData,
     loginWithGoogle,
     logout,
     notify,
@@ -283,7 +316,17 @@ export function AdminPage() {
     dataUrl: string;
   } | null>(null);
 
+  // Server Google Drive OAuth & Document Vault state
+  const [serverDriveStatus, setServerDriveStatus] = useState<ServerDriveStatus | null>(null);
+  const [loadingDriveStatus, setLoadingDriveStatus] = useState(false);
+  const [connectingServerDrive, setConnectingServerDrive] = useState(false);
+
   // Document adder
+  const [docUploadMode, setDocUploadMode] = useState<'drive' | 'url'>('url');
+  const [docVisibility, setDocVisibility] = useState<'publik' | 'internal'>('publik');
+  const [docLocalFile, setDocLocalFile] = useState<File | null>(null);
+  const [uploadingDriveDoc, setUploadingDriveDoc] = useState(false);
+  const [busyToggleDocId, setBusyToggleDocId] = useState<string | null>(null);
   const [docForm, setDocForm] = useState({
     documentName: '',
     category: 'Formulir' as DocumentItem['category'],
@@ -292,6 +335,27 @@ export function AdminPage() {
     fileType: 'PDF',
     fileSize: 'Resmi',
   });
+
+  const loadServerDriveStatus = async () => {
+    setLoadingDriveStatus(true);
+    try {
+      const status = await fetchServerDriveStatus();
+      setServerDriveStatus(status);
+      if (status.driveConnected) {
+        setDocUploadMode('drive');
+      }
+    } catch {
+      // Server Drive optional until env vars configured
+    } finally {
+      setLoadingDriveStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (authReady && user && isAdmin) {
+      void loadServerDriveStatus();
+    }
+  }, [authReady, user, isAdmin]);
 
   // Portal settings form
   const [settingsForm, setSettingsForm] = useState({
@@ -648,6 +712,19 @@ export function AdminPage() {
     if (!liveEditingMember || !user) return;
     setAdminPhotoSaving(true);
     try {
+      if (activeBackend === 'supabase') {
+        const supa = getSupabaseClient();
+        if (supa) {
+          await supa
+            .from('anggota')
+            .update({ foto_url: result.dataUrl })
+            .eq('id', liveEditingMember.id);
+          await refreshPortalData();
+        }
+        notify('success', `Foto profil ${liveEditingMember.fullName} berhasil disimpan.`);
+        return;
+      }
+
       await saveMemberPhoto({
         memberId: liveEditingMember.id,
         dataUrl: result.dataUrl,
@@ -696,6 +773,18 @@ export function AdminPage() {
     if (!liveEditingMember) return;
     setAdminPhotoSaving(true);
     try {
+      if (activeBackend === 'supabase') {
+        const supa = getSupabaseClient();
+        if (supa) {
+          await supa
+            .from('anggota')
+            .update({ foto_url: '', foto_drive_file_id: '' })
+            .eq('id', liveEditingMember.id);
+          await refreshPortalData();
+        }
+        notify('info', `Foto profil ${liveEditingMember.fullName} dihapus.`);
+        return;
+      }
       await deleteMemberPhoto({
         memberId: liveEditingMember.id,
         alsoClearMemberDriveMeta: true,
@@ -711,12 +800,22 @@ export function AdminPage() {
   const handleSaveMember = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await saveMemberByAdmin({
-        memberId: editingMember?.id,
-        ...memberForm,
-        adminUid: user.uid,
-        adminEmail: user.email || 'admin',
-      });
+      if (activeBackend === 'supabase') {
+        await saveMemberInSupabase({
+          memberId: editingMember?.id,
+          ...memberForm,
+          adminUid: user.uid,
+          adminEmail: user.email || 'admin',
+        });
+        await refreshPortalData();
+      } else {
+        await saveMemberByAdmin({
+          memberId: editingMember?.id,
+          ...memberForm,
+          adminUid: user.uid,
+          adminEmail: user.email || 'admin',
+        });
+      }
       setMemberFormOpen(false);
       notify('success', 'Data anggota berhasil disimpan.');
     } catch (err: unknown) {
@@ -728,36 +827,79 @@ export function AdminPage() {
     if (!deleteTarget) return;
     try {
       if (deleteTarget.kind === 'member') {
-        await deleteMemberByAdmin(
-          deleteTarget.item.id,
-          deleteTarget.item.fullName,
-          user.uid,
-          user.email || 'admin'
-        );
+        if (activeBackend === 'supabase') {
+          await deleteMemberInSupabase(
+            deleteTarget.item.id,
+            deleteTarget.item.fullName,
+            user.uid,
+            user.email || 'admin'
+          );
+          await refreshPortalData();
+        } else {
+          await deleteMemberByAdmin(
+            deleteTarget.item.id,
+            deleteTarget.item.fullName,
+            user.uid,
+            user.email || 'admin'
+          );
+        }
         notify('success', `Entri ${deleteTarget.item.fullName} berhasil dihapus.`);
       } else if (deleteTarget.kind === 'content') {
-        await deleteOrganizationContent(
-          deleteTarget.item.id,
-          deleteTarget.item.title,
-          user.uid,
-          user.email || 'admin'
-        );
+        if (activeBackend === 'supabase') {
+          await deleteContentInSupabase(
+            deleteTarget.item,
+            user.uid,
+            user.email || 'admin'
+          );
+          await refreshPortalData();
+        } else {
+          await deleteOrganizationContent(
+            deleteTarget.item.id,
+            deleteTarget.item.title,
+            user.uid,
+            user.email || 'admin'
+          );
+        }
         notify('success', `Konten "${deleteTarget.item.title}" berhasil dihapus.`);
       } else if (deleteTarget.kind === 'document') {
-        await deleteDocumentRecord(
-          deleteTarget.item.id,
-          deleteTarget.item.documentName,
-          user.uid,
-          user.email || 'admin'
-        );
+        if (activeBackend === 'supabase') {
+          if (deleteTarget.item.sourceStorage === 'google_drive' || deleteTarget.item.driveFileId) {
+            await deleteServerDriveDocument(deleteTarget.item.id);
+          } else {
+            await deleteDocumentInSupabase(
+              deleteTarget.item.id,
+              deleteTarget.item.documentName,
+              user.uid,
+              user.email || 'admin'
+            );
+          }
+          await refreshPortalData();
+        } else {
+          await deleteDocumentRecord(
+            deleteTarget.item.id,
+            deleteTarget.item.documentName,
+            user.uid,
+            user.email || 'admin'
+          );
+        }
         notify('success', `Dokumen "${deleteTarget.item.documentName}" berhasil dihapus.`);
       } else if (deleteTarget.kind === 'attendance') {
-        await deleteAttendanceByAdmin(
-          deleteTarget.item.id,
-          deleteTarget.item.memberName,
-          user.uid,
-          user.email || 'admin'
-        );
+        if (activeBackend === 'supabase') {
+          await deleteAttendanceInSupabase(
+            deleteTarget.item.id,
+            deleteTarget.item.memberName,
+            user.uid,
+            user.email || 'admin'
+          );
+          await refreshPortalData();
+        } else {
+          await deleteAttendanceByAdmin(
+            deleteTarget.item.id,
+            deleteTarget.item.memberName,
+            user.uid,
+            user.email || 'admin'
+          );
+        }
         notify('success', `Kehadiran ${deleteTarget.item.memberName} berhasil dihapus.`);
       }
       setDeleteTarget(null);
@@ -769,9 +911,9 @@ export function AdminPage() {
   const handleSaveActivity = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await saveOrganizationContent({
+      const payload = {
         id: editingActivity?.id,
-        contentType: 'kegiatan',
+        contentType: 'kegiatan' as const,
         title: activityForm.title,
         content: activityForm.content,
         category: activityForm.category,
@@ -786,7 +928,13 @@ export function AdminPage() {
         publicationStatus: activityForm.publicationStatus,
         adminUid: user.uid,
         adminEmail: user.email || 'admin',
-      });
+      };
+      if (activeBackend === 'supabase') {
+        await saveContentInSupabase(payload);
+        await refreshPortalData();
+      } else {
+        await saveOrganizationContent(payload);
+      }
       setEditingActivity(null);
       setActivityForm({
         title: '',
@@ -809,9 +957,9 @@ export function AdminPage() {
   const handleSaveProgram = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await saveOrganizationContent({
+      const payload = {
         id: editingProgram?.id,
-        contentType: 'program',
+        contentType: 'program' as const,
         title: programForm.title,
         goalText: programForm.goalText,
         content: programForm.content,
@@ -826,7 +974,13 @@ export function AdminPage() {
         publicationStatus: programForm.publicationStatus,
         adminUid: user.uid,
         adminEmail: user.email || 'admin',
-      });
+      };
+      if (activeBackend === 'supabase') {
+        await saveContentInSupabase(payload);
+        await refreshPortalData();
+      } else {
+        await saveOrganizationContent(payload);
+      }
       setEditingProgram(null);
       setProgramForm({
         title: '',
@@ -847,7 +1001,7 @@ export function AdminPage() {
   const handleSaveEditorial = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await saveOrganizationContent({
+      const payload = {
         id: editingNews?.id,
         contentType: newsForm.contentType,
         title: newsForm.title,
@@ -862,7 +1016,13 @@ export function AdminPage() {
         publicationStatus: newsForm.publicationStatus,
         adminUid: user.uid,
         adminEmail: user.email || 'admin',
-      });
+      };
+      if (activeBackend === 'supabase') {
+        await saveContentInSupabase(payload);
+        await refreshPortalData();
+      } else {
+        await saveOrganizationContent(payload);
+      }
       setEditingNews(null);
       setNewsForm({
         contentType: 'berita',
@@ -880,14 +1040,91 @@ export function AdminPage() {
     }
   };
 
+  const handleConnectServerDrive = async () => {
+    setConnectingServerDrive(true);
+    try {
+      const res = await startServerDriveOAuthPopup();
+      await loadServerDriveStatus();
+      notify(
+        'success',
+        `Google Drive Server berhasil terhubung (${res.ownerEmail || 'Refresh Token aktif'}).`
+      );
+    } catch (err: unknown) {
+      notify('error', err instanceof Error ? err.message : 'Gagal menghubungkan Google Drive server.');
+    } finally {
+      setConnectingServerDrive(false);
+    }
+  };
+
+  const handleExportFullBackup = () => {
+    const fileName = downloadFullPortalBackupJson({
+      exportedBy: user.email || 'admin',
+      activeBackend,
+      members,
+      privateMembers,
+      memberPhotos,
+      schools,
+      bidangList,
+      jabatanList,
+      documents,
+      internalDocuments,
+      allContentItems,
+      attendances,
+      attendanceSignatures,
+      membershipUpdates,
+      confirmationForms,
+      portalSettings,
+      activityLogs,
+      userRoles,
+    });
+    notify('success', `Cadangan penuh database berhasil diunduh (${fileName}).`);
+  };
+
   const handleAddDocument = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await saveDocumentRecord({
-        ...docForm,
-        adminUid: user.uid,
-        adminEmail: user.email || 'admin',
-      });
+      if (docUploadMode === 'drive') {
+        if (!docLocalFile) {
+          notify('error', 'Pilih berkas PDF/DOCX/XLSX dari perangkat Anda terlebih dahulu.');
+          return;
+        }
+        if (docLocalFile.size > 8 * 1024 * 1024) {
+          notify('error', 'Ukuran berkas maksimal untuk unggahan server adalah 8 MB.');
+          return;
+        }
+        setUploadingDriveDoc(true);
+        const base64Content = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Gagal membaca berkas lokal.'));
+          reader.readAsDataURL(docLocalFile);
+        });
+        await uploadDocumentViaServerDrive({
+          judulDokumen: docForm.documentName.trim() || docLocalFile.name,
+          kategori: docForm.category,
+          deskripsi: docForm.description.trim(),
+          visibilitas: docVisibility,
+          fileName: docLocalFile.name,
+          mimeType: docLocalFile.type || 'application/octet-stream',
+          base64Content,
+        });
+        await refreshPortalData();
+        setDocLocalFile(null);
+      } else if (activeBackend === 'supabase') {
+        await saveDocumentInSupabase({
+          ...docForm,
+          visibility: docVisibility,
+          adminUid: user.uid,
+          adminEmail: user.email || 'admin',
+        });
+        await refreshPortalData();
+      } else {
+        await saveDocumentRecord({
+          ...docForm,
+          adminUid: user.uid,
+          adminEmail: user.email || 'admin',
+        });
+      }
       setDocForm({
         documentName: '',
         category: 'Formulir',
@@ -896,20 +1133,56 @@ export function AdminPage() {
         fileType: 'PDF',
         fileSize: 'Resmi',
       });
-      notify('success', 'Dokumen berhasil ditambahkan ke pusat unduhan.');
+      notify(
+        'success',
+        docUploadMode === 'drive'
+          ? 'Dokumen berhasil diunggah ke Google Drive Server dan disimpan ke database.'
+          : 'Dokumen berhasil ditambahkan ke pusat unduhan.'
+      );
     } catch (err: unknown) {
       notify('error', err instanceof Error ? err.message : 'Gagal menambahkan dokumen.');
+    } finally {
+      setUploadingDriveDoc(false);
+    }
+  };
+
+  const handleToggleDocVisibility = async (docItem: DocumentItem) => {
+    const nextVis: 'publik' | 'internal' =
+      docItem.visibility === 'internal' ? 'publik' : 'internal';
+    setBusyToggleDocId(docItem.id);
+    try {
+      await updateServerDriveDocument({ id: docItem.id, visibilitas: nextVis });
+      await refreshPortalData();
+      notify(
+        'success',
+        `Visibilitas "${docItem.documentName}" diubah menjadi ${
+          nextVis === 'publik' ? 'Publik (Halaman Unduhan)' : 'Internal (Khusus Pengurus)'
+        }.`
+      );
+    } catch (err: unknown) {
+      notify('error', err instanceof Error ? err.message : 'Gagal mengubah visibilitas dokumen.');
+    } finally {
+      setBusyToggleDocId(null);
     }
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await savePortalSettings({
-        ...settingsForm,
-        adminUid: user.uid,
-        adminEmail: user.email || 'admin',
-      });
+      if (activeBackend === 'supabase') {
+        await savePortalSettingsInSupabase({
+          ...settingsForm,
+          adminUid: user.uid,
+          adminEmail: user.email || 'admin',
+        });
+        await refreshPortalData();
+      } else {
+        await savePortalSettings({
+          ...settingsForm,
+          adminUid: user.uid,
+          adminEmail: user.email || 'admin',
+        });
+      }
       notify('success', 'Pengaturan website berhasil disimpan.');
     } catch (err: unknown) {
       notify('error', err instanceof Error ? err.message : 'Gagal menyimpan pengaturan.');
@@ -972,7 +1245,7 @@ export function AdminPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/formulir-keaktifan"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-4 text-xs font-semibold text-[#172B46]"
+            className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
           >
             <FileText className="size-3.5 text-[#C66B4E]" /> Buat Formulir Sekolah
           </Link>
@@ -1015,7 +1288,7 @@ export function AdminPage() {
           id="admin-mobile-tab"
           value={tab}
           onChange={(e) => selectTab(e.target.value as AdminTab)}
-          className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-semibold text-[#172B46] outline-none"
+          className="glass-control min-h-[44px] w-full rounded-xl px-3 text-sm font-semibold text-[#172B46] outline-none focus:border-[#C66B4E]"
         >
           {ADMIN_TABS.map(({ key, label }) => (
             <option key={key} value={key}>
@@ -1082,6 +1355,88 @@ export function AdminPage() {
                 })}
               </div>
 
+              {/* Database Backend, Backup JSON & Server Drive Status Cards */}
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-6">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#172B46] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#E5C895]">
+                        <Database className="size-3" />
+                        {activeBackend === 'supabase'
+                          ? 'Supabase PostgreSQL (Aktif)'
+                          : 'Firebase Firestore (Aktif)'}
+                      </span>
+                    </div>
+                    <h2 className="mt-3 font-serif text-xl text-[#172B46]">
+                      Cadangan Penuh Database (JSON)
+                    </h2>
+                    <p className="mt-1 text-xs leading-6 text-[#5C6575]">
+                      Ekspor seluruh {members.length} anggota, kontak privat, foto profil,{' '}
+                      {schools.length} sekolah, dokumen, kehadiran, dan pengaturan ke satu berkas
+                      JSON siap migrasi atau arsip lokal.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportFullBackup}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#C66B4E] px-5 text-xs font-bold text-white hover:bg-[#8A3D24]"
+                    >
+                      <Download className="size-4" /> Unduh Backup Lengkap JSON
+                    </button>
+                  </div>
+                </div>
+
+                <div className="glass-panel-solid flex flex-col justify-between gap-4 rounded-[1.5rem] p-6">
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DEC9] bg-[#F8F5ED] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#172B46]">
+                        <HardDrive className="size-3 text-[#C66B4E]" />
+                        Google Drive Server (Refresh Token)
+                      </span>
+                      {serverDriveStatus?.driveConnected ? (
+                        <span className="rounded-full bg-[#536B59]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#2E4735]">
+                          Terhubung
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-[#C66B4E]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#8C4A32]">
+                          {loadingDriveStatus ? 'Memeriksa...' : 'Belum Terhubung'}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="mt-3 font-serif text-xl text-[#172B46]">
+                      {serverDriveStatus?.driveConnected
+                        ? serverDriveStatus.ownerEmail || 'Drive Server Aktif'
+                        : 'Otorisasi Drive Permanen Pengurus'}
+                    </h2>
+                    <p className="mt-1 text-xs leading-6 text-[#5C6575]">
+                      {serverDriveStatus?.driveConnected
+                        ? 'Pengunjung dapat mengunduh dokumen publik tanpa perlu login Google, sementara dokumen internal tetap terlindungi otorisasi pengurus.'
+                        : serverDriveStatus?.supabaseConfigured === false
+                        ? 'Menunggu konfigurasi variabel Supabase & Google OAuth Server di environment Vercel untuk penyimpanan token permanen.'
+                        : 'Hubungkan akun Google Drive resmi MGMP satu kali untuk mengaktifkan unggahan & unduhan server permanen.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={
+                        connectingServerDrive || serverDriveStatus?.supabaseConfigured === false
+                      }
+                      onClick={handleConnectServerDrive}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#172B46] px-5 text-xs font-bold text-[#F8F5ED] hover:bg-[#C66B4E] disabled:opacity-50"
+                    >
+                      <KeyRound className="size-4" />
+                      {connectingServerDrive
+                        ? 'Menghubungkan...'
+                        : serverDriveStatus?.driveConnected
+                        ? 'Otorisasi Ulang Server Drive'
+                        : 'Hubungkan Server Drive Permanen'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               {/* PDF Roster Sync Card */}
               <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-6 md:flex-row md:items-center">
                 <div>
@@ -1092,7 +1447,7 @@ export function AdminPage() {
                     102 Entri PDF Daftar Anggota &amp; 49 Sekolah
                   </h2>
                   <p className="mt-1 text-xs leading-6 text-[#5C6575]">
-                    Menyinkronkan seluruh 102 entri resmi PDF ke koleksi Firestore agar pemutakhiran
+                    Menyinkronkan seluruh 102 entri resmi PDF ke koleksi basis data agar pemutakhiran
                     data mandiri, pencatatan kehadiran, dan arsip pengurus selalu mutakhir.
                   </p>
                 </div>
@@ -1347,45 +1702,63 @@ export function AdminPage() {
                               <div className="flex flex-wrap gap-2">
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    reviewMembershipUpdate({
+                                  onClick={() => {
+                                    const fn =
+                                      activeBackend === 'supabase'
+                                        ? reviewMembershipUpdateInSupabase
+                                        : reviewMembershipUpdate;
+                                    fn({
                                       update: upd,
                                       decision: 'Disetujui',
                                       notes: reviewNotes[upd.id] ?? '',
                                       adminUid: user.uid,
                                       adminEmail: user.email || 'admin',
-                                    }).then(() => notify('success', 'Pengajuan disetujui.'))
-                                  }
+                                    })
+                                      .then(() => refreshPortalData())
+                                      .then(() => notify('success', 'Pengajuan disetujui.'));
+                                  }}
                                   className="inline-flex items-center gap-1 rounded-full bg-[#536B59] px-3.5 py-1.5 font-semibold text-white"
                                 >
                                   <Check className="size-3.5" /> Setujui
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    reviewMembershipUpdate({
+                                  onClick={() => {
+                                    const fn =
+                                      activeBackend === 'supabase'
+                                        ? reviewMembershipUpdateInSupabase
+                                        : reviewMembershipUpdate;
+                                    fn({
                                       update: upd,
                                       decision: 'Perlu perbaikan',
                                       notes: reviewNotes[upd.id] ?? '',
                                       adminUid: user.uid,
                                       adminEmail: user.email || 'admin',
-                                    }).then(() => notify('info', 'Diminta perbaikan ke anggota.'))
-                                  }
+                                    })
+                                      .then(() => refreshPortalData())
+                                      .then(() => notify('info', 'Diminta perbaikan ke anggota.'));
+                                  }}
                                   className="rounded-full border border-[#E5DEC9] bg-white px-3.5 py-1.5 font-semibold text-[#172B46]"
                                 >
                                   Perlu Perbaikan
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    reviewMembershipUpdate({
+                                  onClick={() => {
+                                    const fn =
+                                      activeBackend === 'supabase'
+                                        ? reviewMembershipUpdateInSupabase
+                                        : reviewMembershipUpdate;
+                                    fn({
                                       update: upd,
                                       decision: 'Ditolak',
                                       notes: reviewNotes[upd.id] ?? '',
                                       adminUid: user.uid,
                                       adminEmail: user.email || 'admin',
-                                    }).then(() => notify('info', 'Pengajuan ditolak.'))
-                                  }
+                                    })
+                                      .then(() => refreshPortalData())
+                                      .then(() => notify('info', 'Pengajuan ditolak.'));
+                                  }}
                                   className="rounded-full border border-[#C66B4E]/40 bg-white px-3.5 py-1.5 font-semibold text-[#8C4A32]"
                                 >
                                   Tolak
@@ -2641,96 +3014,260 @@ export function AdminPage() {
 
           {/* TAB 12: PUSAT DOKUMEN */}
           {tab === 'dokumen' && (
-            <div className="grid gap-8 lg:grid-cols-2">
-              <form
-                onSubmit={handleAddDocument}
-                className="glass-panel-solid space-y-4 rounded-[1.5rem] p-6"
-              >
-                <h2 className="font-serif text-2xl text-[#172B46]">Tambahkan Dokumen Unduhan</h2>
-                <input
-                  type="text"
-                  required
-                  value={docForm.documentName}
-                  onChange={(e) => setDocForm((p) => ({ ...p, documentName: e.target.value }))}
-                  placeholder="Nama dokumen..."
-                  className="h-10 w-full rounded-xl border border-[#E5DEC9] px-3 text-sm"
-                />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <select
-                    value={docForm.category}
-                    onChange={(e) =>
-                      setDocForm((p) => ({
-                        ...p,
-                        category: e.target.value as DocumentItem['category'],
-                      }))
-                    }
-                    className="h-10 rounded-xl border border-[#E5DEC9] bg-white px-3 text-xs font-semibold"
-                  >
-                    <option value="Formulir">Formulir</option>
-                    <option value="Administrasi organisasi">Administrasi organisasi</option>
-                    <option value="Keanggotaan">Keanggotaan</option>
-                    <option value="Surat">Surat</option>
-                    <option value="Laporan">Laporan</option>
-                    <option value="Materi kegiatan">Materi kegiatan</option>
-                  </select>
+            <div className="space-y-6">
+              {/* Server Drive OAuth Banner */}
+              <div className="glass-panel-cream flex flex-col justify-between gap-4 rounded-[1.5rem] p-5 md:flex-row md:items-center">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8C4A32]">
+                    Penyimpanan Dokumen Google Drive Server
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-[#172B46]">
+                    {serverDriveStatus?.driveConnected
+                      ? `Terhubung Permanen: ${serverDriveStatus.ownerEmail || 'Akun MGMP'}`
+                      : 'Drive Server Belum Terhubung (Unggahan Langsung Menunggu OAuth Server)'}
+                  </p>
+                  <p className="mt-1 text-xs text-[#5C6575]">
+                    Dokumen <strong>Publik</strong> otomatis tampil di halaman Unduhan tanpa login
+                    pengunjung. Dokumen <strong>Internal</strong> hanya dapat diakses pengurus.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={
+                    connectingServerDrive || serverDriveStatus?.supabaseConfigured === false
+                  }
+                  onClick={handleConnectServerDrive}
+                  className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full bg-[#172B46] px-4 text-xs font-bold text-[#F8F5ED] hover:bg-[#C66B4E] disabled:opacity-50"
+                >
+                  <KeyRound className="size-3.5" />
+                  {connectingServerDrive
+                    ? 'Menghubungkan...'
+                    : serverDriveStatus?.driveConnected
+                    ? 'Perbarui Koneksi Drive Server'
+                    : 'Hubungkan Google Drive Server'}
+                </button>
+              </div>
+
+              <div className="grid gap-8 lg:grid-cols-2">
+                <form
+                  onSubmit={handleAddDocument}
+                  className="glass-panel-solid space-y-4 rounded-[1.5rem] p-6"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-serif text-2xl text-[#172B46]">
+                      Tambahkan Dokumen Unduhan
+                    </h2>
+                    <div className="inline-flex rounded-full border border-[#E5DEC9] bg-[#F8F5ED] p-1 text-[11px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setDocUploadMode('drive')}
+                        disabled={!serverDriveStatus?.driveConnected}
+                        className={`rounded-full px-3 py-1 transition-colors ${
+                          docUploadMode === 'drive'
+                            ? 'bg-[#172B46] text-white'
+                            : 'text-[#5C6575] disabled:opacity-40'
+                        }`}
+                      >
+                        Unggah File Drive
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDocUploadMode('url')}
+                        className={`rounded-full px-3 py-1 transition-colors ${
+                          docUploadMode === 'url' ? 'bg-[#172B46] text-white' : 'text-[#5C6575]'
+                        }`}
+                      >
+                        Tautan URL
+                      </button>
+                    </div>
+                  </div>
+
                   <input
                     type="text"
                     required
-                    value={docForm.fileType}
-                    onChange={(e) => setDocForm((p) => ({ ...p, fileType: e.target.value }))}
-                    placeholder="Format (PDF, DOCX, XLSX)"
-                    className="h-10 rounded-xl border border-[#E5DEC9] px-3 text-xs"
+                    value={docForm.documentName}
+                    onChange={(e) => setDocForm((p) => ({ ...p, documentName: e.target.value }))}
+                    placeholder="Nama dokumen..."
+                    className="h-10 w-full rounded-xl border border-[#E5DEC9] px-3 text-sm"
                   />
-                </div>
-                <input
-                  type="url"
-                  required
-                  value={docForm.storageUrl}
-                  onChange={(e) => setDocForm((p) => ({ ...p, storageUrl: e.target.value }))}
-                  placeholder="Tautan file resmi (Google Drive / URL arsip)"
-                  className="h-10 w-full rounded-xl border border-[#E5DEC9] px-3 text-xs"
-                />
-                <textarea
-                  rows={2}
-                  value={docForm.description}
-                  onChange={(e) => setDocForm((p) => ({ ...p, description: e.target.value }))}
-                  placeholder="Keterangan singkat dokumen..."
-                  className="w-full rounded-xl border border-[#E5DEC9] p-3 text-xs"
-                />
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#C66B4E] px-5 py-2.5 text-xs font-bold text-white"
-                >
-                  Tambahkan Dokumen
-                </button>
-              </form>
 
-              <div className="glass-panel rounded-[1.5rem] p-6">
-                <h3 className="font-serif text-xl text-[#172B46]">
-                  Dokumen Aktif ({documents.length})
-                </h3>
-                <div className="mt-4 max-h-96 space-y-2.5 overflow-y-auto">
-                  {documents.map((d) => (
-                    <div
-                      key={d.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DEC9] p-3 text-xs"
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <select
+                      value={docForm.category}
+                      onChange={(e) =>
+                        setDocForm((p) => ({
+                          ...p,
+                          category: e.target.value as DocumentItem['category'],
+                        }))
+                      }
+                      className="h-10 rounded-xl border border-[#E5DEC9] bg-white px-3 text-xs font-semibold"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-[#172B46]">{d.documentName}</p>
-                        <p className="text-[#5C6575]">
-                          {d.category} · {d.fileType}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget({ kind: 'document', item: d })}
-                        aria-label="Hapus dokumen"
-                        className="text-[#8C4A32] hover:text-[#172B46]"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
+                      <option value="Formulir">Formulir</option>
+                      <option value="Administrasi organisasi">Administrasi organisasi</option>
+                      <option value="Keanggotaan">Keanggotaan</option>
+                      <option value="Surat">Surat</option>
+                      <option value="Laporan">Laporan</option>
+                      <option value="Materi kegiatan">Materi kegiatan</option>
+                    </select>
+                    <select
+                      value={docVisibility}
+                      onChange={(e) =>
+                        setDocVisibility(e.target.value as 'publik' | 'internal')
+                      }
+                      className="h-10 rounded-xl border border-[#E5DEC9] bg-white px-3 text-xs font-semibold"
+                    >
+                      <option value="publik">Visibilitas: Publik (/unduhan)</option>
+                      <option value="internal">Visibilitas: Internal (Khusus Pengurus)</option>
+                    </select>
+                  </div>
+
+                  {docUploadMode === 'drive' ? (
+                    <div className="rounded-xl border border-dashed border-[#C6A46A] bg-[#F8F5ED]/60 p-4 text-xs">
+                      <label className="flex cursor-pointer flex-col items-center gap-2 text-center">
+                        <Upload className="size-5 text-[#C66B4E]" />
+                        <span className="font-semibold text-[#172B46]">
+                          {docLocalFile
+                            ? `${docLocalFile.name} (${(docLocalFile.size / 1024).toFixed(1)} KB)`
+                            : 'Pilih berkas PDF, DOCX, atau XLSX (maks. 8 MB)'}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg"
+                          onChange={(e) => setDocLocalFile(e.target.files?.[0] || null)}
+                          className="hidden"
+                        />
+                      </label>
                     </div>
-                  ))}
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <input
+                        type="url"
+                        required
+                        value={docForm.storageUrl}
+                        onChange={(e) =>
+                          setDocForm((p) => ({ ...p, storageUrl: e.target.value }))
+                        }
+                        placeholder="Tautan file resmi (Google Drive / URL arsip)"
+                        className="h-10 w-full rounded-xl border border-[#E5DEC9] px-3 text-xs sm:col-span-2"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={docForm.fileType}
+                        onChange={(e) => setDocForm((p) => ({ ...p, fileType: e.target.value }))}
+                        placeholder="Format (PDF, DOCX)"
+                        className="h-10 rounded-xl border border-[#E5DEC9] px-3 text-xs"
+                      />
+                    </div>
+                  )}
+
+                  <textarea
+                    rows={2}
+                    value={docForm.description}
+                    onChange={(e) => setDocForm((p) => ({ ...p, description: e.target.value }))}
+                    placeholder="Keterangan singkat dokumen..."
+                    className="w-full rounded-xl border border-[#E5DEC9] p-3 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={uploadingDriveDoc}
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#C66B4E] px-5 py-2 text-xs font-bold text-white hover:bg-[#8A3D24] disabled:opacity-50"
+                  >
+                    {uploadingDriveDoc
+                      ? 'Mengunggah ke Drive...'
+                      : docUploadMode === 'drive'
+                      ? 'Unggah ke Google Drive Server'
+                      : 'Tambahkan Dokumen'}
+                  </button>
+                </form>
+
+                <div className="glass-panel rounded-[1.5rem] p-6">
+                  <h3 className="font-serif text-xl text-[#172B46]">
+                    Dokumen Aktif (
+                    {activeBackend === 'supabase' ? internalDocuments.length : documents.length})
+                  </h3>
+                  <div className="mt-4 max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
+                    {(activeBackend === 'supabase' ? internalDocuments : documents).map((d) => {
+                      const isInternal = d.visibility === 'internal';
+                      return (
+                        <div
+                          key={d.id}
+                          className="flex flex-col justify-between gap-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-3 text-xs sm:flex-row sm:items-center"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[#172B46]">
+                              {d.documentName}
+                            </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#5C6575]">
+                              <span>
+                                {d.category} · {d.fileType}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  isInternal
+                                    ? 'bg-[#C66B4E]/15 text-[#8C4A32]'
+                                    : 'bg-[#536B59]/15 text-[#2E4735]'
+                                }`}
+                              >
+                                {isInternal ? (
+                                  <Lock className="size-2.5" />
+                                ) : (
+                                  <Eye className="size-2.5" />
+                                )}
+                                {isInternal ? 'Internal' : 'Publik'}
+                              </span>
+                              {d.sourceStorage === 'google_drive' && (
+                                <span className="rounded-full bg-[#172B46]/10 px-2 py-0.5 text-[10px] font-semibold text-[#172B46]">
+                                  Drive Server
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePortalDocumentDownload(
+                                  d,
+                                  resolveSecretariatAddress(portalSettings?.secretariatAddress)
+                                )
+                                  .then((res) => {
+                                    if (!res.ok && res.error) notify('error', res.error);
+                                  })
+                                  .catch((err: unknown) =>
+                                    notify(
+                                      'error',
+                                      err instanceof Error ? err.message : 'Gagal mengunduh.'
+                                    )
+                                  )
+                              }
+                              className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E5DEC9] bg-white px-3 text-[11px] font-semibold text-[#172B46] hover:border-[#C66B4E]"
+                            >
+                              <Download className="size-3" /> Uji
+                            </button>
+                            {activeBackend === 'supabase' && (
+                              <button
+                                type="button"
+                                disabled={busyToggleDocId === d.id}
+                                onClick={() => handleToggleDocVisibility(d)}
+                                className="inline-flex h-8 items-center rounded-full border border-[#E5DEC9] bg-white px-2.5 text-[11px] font-semibold text-[#5C6575] hover:text-[#172B46] disabled:opacity-50"
+                              >
+                                {isInternal ? 'Publikasikan' : 'Jadikan Internal'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget({ kind: 'document', item: d })}
+                              aria-label="Hapus dokumen"
+                              className="grid size-8 place-items-center rounded-full text-[#8C4A32] hover:bg-[#C66B4E]/10 hover:text-[#172B46]"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -3250,17 +3787,21 @@ export function AdminPage() {
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  updateSchoolByAdmin({
+                onClick={() => {
+                  const fn =
+                    activeBackend === 'supabase' ? updateSchoolInSupabase : updateSchoolByAdmin;
+                  fn({
                     schoolId: editingSchool.id,
                     ...schoolForm,
                     adminUid: user.uid,
                     adminEmail: user.email || 'admin',
-                  }).then(() => {
-                    setEditingSchool(null);
-                    notify('success', 'Data sekolah berhasil diperbarui.');
                   })
-                }
+                    .then(() => refreshPortalData())
+                    .then(() => {
+                      setEditingSchool(null);
+                      notify('success', 'Data sekolah berhasil diperbarui.');
+                    });
+                }}
                 className="rounded-full bg-[#172B46] px-5 py-2 text-xs font-bold text-white"
               >
                 Simpan Sekolah

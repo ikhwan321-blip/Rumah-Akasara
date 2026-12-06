@@ -20,6 +20,7 @@ import { ConfirmationFormPage } from './pages/ConfirmationFormPage';
 import { AttendancePage } from './pages/AttendancePage';
 import { ContactPage } from './pages/ContactPage';
 import { AdminPage } from './pages/AdminPage';
+import { DeveloperProfilePage } from './pages/DeveloperProfilePage';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -52,6 +53,7 @@ function AnimatedRoutes() {
           <Route path="/pemutakhiran" element={<MemberUpdatePage />} />
           <Route path="/formulir-keaktifan" element={<ConfirmationFormPage />} />
           <Route path="/kontak" element={<ContactPage />} />
+          <Route path="/ikhwans" element={<DeveloperProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -10,6 +10,12 @@ import {
   saveMemberPhoto,
   submitMembershipUpdateRequest,
 } from '../lib/firestoreStore';
+import {
+  fetchMyMembershipUpdatesFromSupabase,
+  resubmitMembershipUpdateInSupabase,
+  submitMembershipUpdateInSupabase,
+} from '../lib/supabaseStore';
+import { getSupabaseClient } from '../lib/supabase';
 import { uploadMemberPhotoToDrive } from '../lib/workspaceApi';
 import { OFFICIAL_ORG_IDENTITY } from '../lib/officialSeedData';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
@@ -24,12 +30,14 @@ export function MemberUpdatePage() {
   const {
     user,
     isAdmin,
+    activeBackend,
     members,
     schools,
     isUsingSeedFallback,
     driveAccessToken,
     workspaceConfig,
     loginWithGoogle,
+    refreshPortalData,
     notify,
   } = usePortal();
   const [searchParams] = useSearchParams();
@@ -90,6 +98,12 @@ export function MemberUpdatePage() {
       setMySubmissions([]);
       return;
     }
+    if (activeBackend === 'supabase') {
+      fetchMyMembershipUpdatesFromSupabase(user.uid)
+        .then(setMySubmissions)
+        .catch(() => setMySubmissions([]));
+      return;
+    }
     const q = query(
       collection(db, 'membership_updates'),
       where('submitterUid', '==', user.uid)
@@ -107,7 +121,7 @@ export function MemberUpdatePage() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'membership_updates')
     );
     return () => unsub();
-  }, [user]);
+  }, [user, activeBackend]);
 
   const loadForResubmit = (sub: MembershipUpdateRecord) => {
     setEditingUpdateId(sub.id);
@@ -128,6 +142,18 @@ export function MemberUpdatePage() {
     if (canDirectEditPhoto) {
       setPhotoBusy(true);
       try {
+        if (activeBackend === 'supabase') {
+          const supa = getSupabaseClient();
+          if (supa) {
+            await supa
+              .from('anggota')
+              .update({ foto_url: result.dataUrl })
+              .eq('id', selectedMember.id);
+            await refreshPortalData();
+          }
+          notify('success', `Foto profil ${selectedMember.fullName} berhasil disimpan.`);
+          return;
+        }
         await saveMemberPhoto({
           memberId: selectedMember.id,
           dataUrl: result.dataUrl,
@@ -229,36 +255,71 @@ export function MemberUpdatePage() {
     setSubmitting(true);
     try {
       if (editingUpdateId) {
-        await resubmitMembershipUpdateRequest({
-          updateId: editingUpdateId,
-          proposedFullName: fullName.trim(),
-          proposedSchoolId: schoolId === 'CUSTOM' ? '' : schoolId,
-          proposedSchoolName: resolvedSchoolName,
-          proposedEmploymentStatus: employmentStatus,
-          proposedMembershipStatus: membershipStatus,
-          proposedPhone: phone.trim(),
-          proposedEmail: email.trim(),
-          ...(proposedPhotoDataUrl ? { proposedPhotoDataUrl } : {}),
-        });
+        if (activeBackend === 'supabase') {
+          await resubmitMembershipUpdateInSupabase({
+            updateId: editingUpdateId,
+            proposedFullName: fullName.trim(),
+            proposedSchoolId: schoolId === 'CUSTOM' ? '' : schoolId,
+            proposedSchoolName: resolvedSchoolName,
+            proposedEmploymentStatus: employmentStatus,
+            proposedMembershipStatus: membershipStatus,
+            proposedPhone: phone.trim(),
+            proposedEmail: email.trim(),
+            ...(proposedPhotoDataUrl ? { proposedPhotoDataUrl } : {}),
+          });
+          setMySubmissions(await fetchMyMembershipUpdatesFromSupabase(user.uid));
+        } else {
+          await resubmitMembershipUpdateRequest({
+            updateId: editingUpdateId,
+            proposedFullName: fullName.trim(),
+            proposedSchoolId: schoolId === 'CUSTOM' ? '' : schoolId,
+            proposedSchoolName: resolvedSchoolName,
+            proposedEmploymentStatus: employmentStatus,
+            proposedMembershipStatus: membershipStatus,
+            proposedPhone: phone.trim(),
+            proposedEmail: email.trim(),
+            ...(proposedPhotoDataUrl ? { proposedPhotoDataUrl } : {}),
+          });
+        }
         setEditingUpdateId(null);
         notify('success', 'Perbaikan pengajuan dikirim ulang dengan status "Menunggu verifikasi".');
       } else {
-        await submitMembershipUpdateRequest({
-          submitterUid: user.uid,
-          memberId: selectedMember.id,
-          memberName: selectedMember.fullName,
-          proposedFullName: fullName.trim(),
-          proposedSchoolId: schoolId === 'CUSTOM' ? '' : schoolId,
-          proposedSchoolName: resolvedSchoolName,
-          proposedPosition: selectedMember.positionName,
-          proposedDivisionName: selectedMember.divisionName || '',
-          proposedOrganizationStatus: selectedMember.organizationStatus || 'Anggota MGMP',
-          proposedEmploymentStatus: employmentStatus,
-          proposedMembershipStatus: membershipStatus,
-          proposedPhone: phone.trim(),
-          proposedEmail: email.trim(),
-          ...(proposedPhotoDataUrl ? { proposedPhotoDataUrl } : {}),
-        });
+        if (activeBackend === 'supabase') {
+          await submitMembershipUpdateInSupabase({
+            submitterUid: user.uid,
+            memberId: selectedMember.id,
+            memberName: selectedMember.fullName,
+            proposedFullName: fullName.trim(),
+            proposedSchoolId: schoolId === 'CUSTOM' ? '' : schoolId,
+            proposedSchoolName: resolvedSchoolName,
+            proposedPosition: selectedMember.positionName,
+            proposedDivisionName: selectedMember.divisionName || '',
+            proposedOrganizationStatus: selectedMember.organizationStatus || 'Anggota MGMP',
+            proposedEmploymentStatus: employmentStatus,
+            proposedMembershipStatus: membershipStatus,
+            proposedPhone: phone.trim(),
+            proposedEmail: email.trim(),
+            ...(proposedPhotoDataUrl ? { proposedPhotoDataUrl } : {}),
+          });
+          setMySubmissions(await fetchMyMembershipUpdatesFromSupabase(user.uid));
+        } else {
+          await submitMembershipUpdateRequest({
+            submitterUid: user.uid,
+            memberId: selectedMember.id,
+            memberName: selectedMember.fullName,
+            proposedFullName: fullName.trim(),
+            proposedSchoolId: schoolId === 'CUSTOM' ? '' : schoolId,
+            proposedSchoolName: resolvedSchoolName,
+            proposedPosition: selectedMember.positionName,
+            proposedDivisionName: selectedMember.divisionName || '',
+            proposedOrganizationStatus: selectedMember.organizationStatus || 'Anggota MGMP',
+            proposedEmploymentStatus: employmentStatus,
+            proposedMembershipStatus: membershipStatus,
+            proposedPhone: phone.trim(),
+            proposedEmail: email.trim(),
+            ...(proposedPhotoDataUrl ? { proposedPhotoDataUrl } : {}),
+          });
+        }
         notify(
           'success',
           'Pengajuan pemutakhiran data terkirim dengan status "Menunggu verifikasi" pengurus.'
@@ -311,7 +372,7 @@ export function MemberUpdatePage() {
           className="glass-panel-solid min-w-0 space-y-5 rounded-[1.5rem] p-5 sm:p-6 md:p-8"
         >
           {!user && (
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED] p-5 sm:flex-row sm:items-center">
+            <div className="glass-subcard flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
               <div>
                 <p className="text-sm font-semibold text-[#172B46]">
                   Masuk untuk Mengirim Pemutakhiran
@@ -325,7 +386,7 @@ export function MemberUpdatePage() {
           )}
 
           {editingUpdateId && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6A46A] bg-[#EFE9D9] p-3 text-xs text-[#172B46]">
+            <div className="glass-subcard flex flex-wrap items-center justify-between gap-3 rounded-xl border-[#C6A46A] p-3 text-xs text-[#172B46]">
               <span>
                 Anda sedang memperbaiki pengajuan yang berstatus <strong>Perlu perbaikan</strong>.
               </span>
@@ -348,7 +409,7 @@ export function MemberUpdatePage() {
               value={selectedMemberId}
               disabled={Boolean(editingUpdateId)}
               onChange={(e) => setSelectedMemberId(e.target.value)}
-              className="mt-2 min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] disabled:opacity-60"
+              className="glass-control mt-2 min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E] disabled:opacity-60"
             >
               <option value="">-- Pilih nama anggota dari basis data --</option>
               {members.map((m) => (
@@ -361,7 +422,7 @@ export function MemberUpdatePage() {
 
           {selectedMember && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/70 p-4 text-xs text-[#5C6575]">
+              <div className="glass-subcard rounded-2xl p-4 text-xs text-[#5C6575]">
                 <p className="font-bold uppercase tracking-[0.12em] text-[#8C4A32]">
                   Data Sumber Tersimpan Saat Ini
                 </p>
@@ -386,7 +447,7 @@ export function MemberUpdatePage() {
               </div>
 
               {/* Member Profile Photo Panel */}
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/50 p-4 sm:flex-row sm:items-center">
+              <div className="glass-subcard flex flex-col justify-between gap-4 rounded-2xl p-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3.5">
                   <MemberAvatar
                     memberId={selectedMember.id}
@@ -476,7 +537,7 @@ export function MemberUpdatePage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Contoh: Nurul Assokhowati, M.Pd."
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control mt-2 h-11 w-full rounded-xl px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               />
             </div>
 
@@ -488,7 +549,7 @@ export function MemberUpdatePage() {
                 id="upd-school"
                 value={schoolId}
                 onChange={(e) => setSchoolId(e.target.value)}
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control mt-2 h-11 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               >
                 <option value="">-- Pilih sekolah dari daftar --</option>
                 {schools.map((s) => (
@@ -504,7 +565,7 @@ export function MemberUpdatePage() {
                   value={customSchoolName}
                   onChange={(e) => setCustomSchoolName(e.target.value)}
                   placeholder="Tuliskan nama SMA resmi untuk diverifikasi pengurus..."
-                  className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                  className="glass-control mt-2 h-11 w-full rounded-xl px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
                 />
               )}
             </div>
@@ -523,7 +584,7 @@ export function MemberUpdatePage() {
                       } · ${selectedMember.organizationStatus || 'Anggota MGMP'}`
                     : 'Mengikuti data terverifikasi'
                 }
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED] px-3.5 text-sm text-[#5C6575]"
+                className="glass-subcard mt-2 h-11 w-full rounded-xl px-3.5 text-sm text-[#5C6575]"
               />
               <p className="mt-1 text-[11px] text-[#8C96A3]">
                 Perubahan jabatan organisasi &amp; keanggotaan hanya dilakukan oleh pengurus
@@ -539,7 +600,7 @@ export function MemberUpdatePage() {
                 id="upd-emp"
                 value={employmentStatus}
                 onChange={(e) => setEmploymentStatus(e.target.value)}
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control mt-2 h-11 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               >
                 <option value="PNS">PNS</option>
                 <option value="PPPK">PPPK</option>
@@ -556,7 +617,7 @@ export function MemberUpdatePage() {
                 id="upd-active"
                 value={membershipStatus}
                 onChange={(e) => setMembershipStatus(e.target.value)}
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control mt-2 h-11 w-full rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               >
                 <option value="AKTIF">AKTIF</option>
                 <option value="TIDAK AKTIF">TIDAK AKTIF</option>
@@ -574,7 +635,7 @@ export function MemberUpdatePage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0812xxxxxxxx"
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control mt-2 h-11 w-full rounded-xl px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               />
             </div>
 
@@ -588,7 +649,7 @@ export function MemberUpdatePage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@sekolah.sch.id"
-                className="mt-2 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control mt-2 h-11 w-full rounded-xl px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               />
             </div>
           </div>
@@ -637,7 +698,7 @@ export function MemberUpdatePage() {
                 {mySubmissions.map((sub) => (
                   <div
                     key={sub.id}
-                    className="rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-4 text-xs"
+                    className="glass-subcard rounded-xl p-4 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <strong className="text-[#172B46]">{sub.proposedFullName}</strong>

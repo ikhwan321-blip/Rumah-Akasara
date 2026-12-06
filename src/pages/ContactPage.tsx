@@ -98,7 +98,7 @@ export function ContactPage() {
           </p>
 
           {!user && (
-            <div className="rounded-xl border border-[#E5DEC9] bg-white p-4">
+            <div className="glass-subcard rounded-xl p-4">
               <p className="mb-3 text-xs text-[#5C6575]">
                 Masuk dengan Google agar pesan terverifikasi dapat dikirim:
               </p>
@@ -117,7 +117,7 @@ export function ContactPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nama lengkap beserta gelar"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-11 w-full rounded-xl px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
           </div>
 
@@ -132,7 +132,7 @@ export function ContactPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="email@sekolah.sch.id"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 h-11 w-full rounded-xl px-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
           </div>
 
@@ -147,7 +147,7 @@ export function ContactPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Tuliskan pesan atau keperluan koordinasi..."
-              className="mt-1.5 w-full rounded-xl border border-[#E5DEC9] bg-white p-3.5 text-sm text-[#172B46]"
+              className="glass-control mt-1.5 w-full rounded-xl p-3.5 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
             />
           </div>
 

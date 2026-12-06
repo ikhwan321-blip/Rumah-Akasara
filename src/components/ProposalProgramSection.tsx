@@ -81,7 +81,7 @@ export function ProposalProgramSection() {
         </div>
 
         {/* Toggleable Embedded PDF Viewer */}
-        <div className="border-t border-[#E5DEC9] bg-[#F8F5ED]/60 p-5 md:p-6">
+        <div className="border-t border-[#172B46]/10 bg-white/45 p-5 md:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#172B46]">
               <FileText className="size-4 text-[#C66B4E]" />
@@ -90,7 +90,7 @@ export function ProposalProgramSection() {
             <button
               type="button"
               onClick={() => setShowPdfPreview((v) => !v)}
-              className="rounded-full border border-[#E5DEC9] bg-white px-4 py-1.5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+              className="glass-control rounded-full px-4 py-1.5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
             >
               {showPdfPreview ? 'Sembunyikan Pratinjau PDF' : 'Tampilkan Pratinjau PDF'}
             </button>
@@ -153,7 +153,7 @@ export function ProposalProgramSection() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-6">
+          <div className="glass-subcard rounded-2xl p-6">
             <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C66B4E]">
               <BookOpen className="size-4" /> Misi Strategis
             </p>
@@ -170,7 +170,7 @@ export function ProposalProgramSection() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-[#E5DEC9] bg-[#EFE9D9]/45 p-6">
+        <div className="glass-subcard mt-6 rounded-2xl p-6">
           <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#536B59]">
             <Target className="size-4" /> Tujuan Program
           </p>
@@ -178,7 +178,7 @@ export function ProposalProgramSection() {
             {OFFICIAL_PROPOSAL_2026_2029.tujuanProgram.map((goal, idx) => (
               <div
                 key={idx}
-                className="flex items-start gap-3 rounded-xl border border-[#E5DEC9] bg-white p-4 text-xs leading-6 text-[#30343B]"
+                className="glass-subcard flex items-start gap-3 rounded-xl p-4 text-xs leading-6 text-[#30343B]"
               >
                 <span className="font-serif text-base font-bold text-[#C66B4E]">
                   0{idx + 1}
@@ -213,7 +213,7 @@ export function ProposalProgramSection() {
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-4 text-xs"
+                className="glass-subcard rounded-xl p-4 text-xs"
               >
                 <p className="font-bold text-[#8C4A32]">{row.jabatan}</p>
                 <p className="mt-1 font-serif text-base font-semibold text-[#172B46]">
@@ -240,20 +240,20 @@ export function ProposalProgramSection() {
         </div>
 
         {/* Desktop Table (>= md) */}
-        <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-[#E5DEC9] md:block">
+        <div className="glass-subcard mt-5 hidden overflow-x-auto rounded-2xl md:block">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5DEC9] bg-[#EFE9D9]/70 text-[#172B46]">
+            <thead className="border-b border-[#172B46]/10 bg-white/55 text-[#172B46]">
               <tr>
                 <th className="px-4 py-3 font-bold">Jabatan Organisasi</th>
                 <th className="px-4 py-3 font-bold">Nama Pejabat / Pengurus</th>
                 <th className="px-4 py-3 font-bold">Asal Instansi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5DEC9]">
+            <tbody className="divide-y divide-[#172B46]/10">
               {OFFICIAL_PROPOSAL_2026_2029.strukturKepengurusan.map((row, idx) => {
                 const isSchoolInstansi = !row.instansi.toLowerCase().includes('pengawas pembina');
                 return (
-                  <tr key={idx} className="hover:bg-[#F8F5ED]/60">
+                  <tr key={idx} className="hover:bg-white/55">
                     <td className="px-4 py-3 font-medium text-[#8C4A32]">{row.jabatan}</td>
                     <td className="px-4 py-3 font-semibold text-[#172B46]">{row.nama}</td>
                     <td className="px-4 py-3 text-[#5C6575]">
@@ -307,7 +307,7 @@ export function ProposalProgramSection() {
               className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 selectedBidang === bidang
                   ? 'bg-[#172B46] text-[#F8F5ED]'
-                  : 'border border-[#E5DEC9] bg-[#F8F5ED]/60 text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'
+                  : 'glass-control text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'
               }`}
             >
               {bidang === 'Semua Bidang' ? 'Semua Bidang (11)' : bidang.split(':')[0]}
@@ -319,14 +319,14 @@ export function ProposalProgramSection() {
           {visiblePrograms.map((item) => (
             <article
               key={`${item.bidang}-${item.namaProgram}`}
-              className="flex flex-col justify-between rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/45 p-5"
+              className="glass-subcard flex flex-col justify-between rounded-2xl p-5"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 text-[11px]">
                   <span className="font-bold text-[#8C4A32]">
                     {item.bidang.split(':')[0]}
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EFE9D9] px-2.5 py-0.5 font-semibold text-[#172B46]">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/70 px-2.5 py-0.5 font-semibold text-[#172B46]">
                     <CalendarDays className="size-3 text-[#C66B4E]" />
                     {item.waktu}
                   </span>
@@ -341,7 +341,7 @@ export function ProposalProgramSection() {
                   {item.tujuanDanBentuk}
                 </p>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-[#E5DEC9] pt-3 text-xs">
+              <div className="mt-4 flex items-center justify-between border-t border-[#172B46]/10 pt-3 text-xs">
                 <span className="text-[#5C6575]">Target / Sasaran:</span>
                 <span className="font-semibold text-[#536B59]">{item.targetSasaran}</span>
               </div>
@@ -363,7 +363,7 @@ export function ProposalProgramSection() {
             {OFFICIAL_PROPOSAL_2026_2029.petaJalan.map((road) => (
               <div
                 key={road.tahun}
-                className="rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-4"
+                className="glass-subcard rounded-xl p-4"
               >
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8C4A32]">
                   {road.tahun}
@@ -387,7 +387,7 @@ export function ProposalProgramSection() {
             </p>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-[#C6A46A]/40 bg-white p-5 text-xs text-[#172B46]">
+          <div className="glass-subcard mt-6 rounded-2xl border-[#C6A46A]/40 p-5 text-xs text-[#172B46]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DEC9] pb-3">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#536B59]">
                 <ShieldCheck className="size-4" /> Mengetahui / Menyetujui

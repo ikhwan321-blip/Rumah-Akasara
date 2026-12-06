@@ -204,8 +204,53 @@ export interface DocumentItem {
   fileType: string;
   fileSize: string;
   uploadedBy: string;
+  visibility?: 'publik' | 'internal';
+  sourceStorage?: 'google_drive' | 'repo_statis' | 'generator';
+  driveFileId?: string;
+  downloadCount?: number;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface BidangRecord {
+  id: string;
+  kodeBidang: string;
+  namaBidang: string;
+  deskripsi: string;
+  urutan: number;
+  periode: string;
+  aktif: boolean;
+}
+
+export interface JabatanRecord {
+  id: string;
+  namaJabatan: string;
+  tingkat: 'inti' | 'koordinator' | 'anggota_bidang' | 'anggota';
+  bidangDefaultId: string | null;
+  urutan: number;
+}
+
+export interface PortalUserRoleRecord {
+  id: string;
+  email: string;
+  namaLengkap: string;
+  peran: 'ketua' | 'admin' | 'pengurus' | 'anggota';
+  aktif: boolean;
+  anggotaId: string | null;
+}
+
+export interface ServerDriveStatus {
+  supabaseConfigured: boolean;
+  oauthConfigured: boolean;
+  driveConnected: boolean;
+  driveHealthy?: boolean;
+  ownerEmail: string;
+  rootFolderId?: string;
+  folderPublikId?: string;
+  folderInternalId?: string;
+  lastConnectedAt?: string | null;
+  redirectUri: string;
+  quota: { limit?: string; usage?: string } | null;
 }
 
 export interface ActivityLogItem {

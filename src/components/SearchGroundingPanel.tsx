@@ -78,13 +78,13 @@ export function SearchGroundingPanel() {
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
             placeholder="Cari pedoman EYD V, CP Bahasa Indonesia SMA..."
-            className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 pl-10 pr-4 text-base text-[#172B46] outline-none focus:border-[#C66B4E] focus:bg-white sm:text-sm"
+            className="glass-control min-h-[44px] w-full rounded-xl pl-10 pr-4 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-sm"
           />
         </div>
         <select
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-white px-3 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
+          className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm font-medium text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
         >
           <option>Kurikulum & Kebijakan Pendidikan</option>
           <option>Kebahasaan & EYD V</option>
@@ -110,7 +110,7 @@ export function SearchGroundingPanel() {
               setQueryText(q);
               runSearch(q);
             }}
-            className="min-h-[40px] max-w-full break-words rounded-lg border border-[#E5DEC9] bg-[#F8F5ED] px-3 py-2 text-left text-xs text-[#5C6575] transition-colors hover:border-[#C66B4E]/50 hover:text-[#172B46]"
+            className="glass-control min-h-[40px] max-w-full break-words rounded-lg px-3 py-2 text-left text-xs text-[#5C6575] transition-colors hover:border-[#C66B4E]/50 hover:text-[#172B46]"
           >
             {q}
           </button>
@@ -124,12 +124,12 @@ export function SearchGroundingPanel() {
       )}
 
       {result && (
-        <div className="mt-6 space-y-4 rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/60 p-5">
+        <div className="glass-subcard mt-6 space-y-4 rounded-2xl p-5">
           <div className="whitespace-pre-wrap text-sm leading-7 text-[#30343B]">
             {result.answer}
           </div>
           {result.sources.length > 0 && (
-            <div className="border-t border-[#E5DEC9] pt-4">
+            <div className="border-t border-[#172B46]/10 pt-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#8C4A32]">
                 Sumber Rujukan Web
               </p>
@@ -140,7 +140,7 @@ export function SearchGroundingPanel() {
                     href={src.uri}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DEC9] bg-white px-3.5 py-2.5 text-xs font-medium text-[#172B46] transition-colors hover:border-[#C66B4E]"
+                    className="glass-control flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[#172B46] transition-colors hover:border-[#C66B4E]"
                   >
                     <span className="truncate">{src.title}</span>
                     <ExternalLink className="size-3.5 shrink-0 text-[#C66B4E]" />

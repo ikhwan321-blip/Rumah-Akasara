@@ -24,19 +24,27 @@ import {
   subscribeMemberPhotos,
   subscribePublicPortalData,
 } from '../lib/firestoreStore';
+import { isSupabaseConfigured, getSupabaseClient } from '../lib/supabase';
+import {
+  fetchAdminDataFromSupabase,
+  fetchPublicPortalDataFromSupabase,
+} from '../lib/supabaseStore';
 import { subscribeWorkspaceAdminData } from '../lib/workspaceSyncStore';
 import type {
   ActivityLogItem,
   AttendanceRecord,
   AttendanceSignatureRecord,
+  BidangRecord,
   ConfirmationFormRecord,
   DocumentItem,
+  JabatanRecord,
   MemberPhotoRecord,
   MemberPrivate,
   MemberPublic,
   MembershipUpdateRecord,
   OrganizationContentItem,
   PortalSettingsRecord,
+  PortalUserRoleRecord,
   SchoolRecord,
   SyncHistoryRecord,
   SyncQueueRecord,
@@ -55,13 +63,18 @@ interface PortalContextValue {
   user: User | null;
   authReady: boolean;
   isAdmin: boolean;
+  activeBackend: 'supabase' | 'firebase';
+  supabaseConfigured: boolean;
   driveAccessToken: string | null;
   members: MemberPublic[];
   memberPhotos: Record<string, MemberPhotoRecord>;
   schools: SchoolRecord[];
+  bidangList: BidangRecord[];
+  jabatanList: JabatanRecord[];
   contentItems: OrganizationContentItem[];
   allContentItems: OrganizationContentItem[];
   documents: DocumentItem[];
+  internalDocuments: DocumentItem[];
   portalSettings: PortalSettingsRecord | null;
   privateMembers: Record<string, MemberPrivate>;
   membershipUpdates: MembershipUpdateRecord[];
@@ -69,6 +82,7 @@ interface PortalContextValue {
   attendances: AttendanceRecord[];
   attendanceSignatures: Record<string, AttendanceSignatureRecord>;
   activityLogs: ActivityLogItem[];
+  userRoles: PortalUserRoleRecord[];
   workspaceConfig: WorkspaceSyncConfigRecord | null;
   syncQueue: SyncQueueRecord[];
   syncHistory: SyncHistoryRecord[];
@@ -77,6 +91,7 @@ interface PortalContextValue {
   pendingSyncCount: number;
   isUsingSeedFallback: boolean;
   loadingData: boolean;
+  refreshPortalData: () => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   reconnectWorkspace: (loginHint?: string) => Promise<string | null>;
   disconnectWorkspaceToken: () => void;
@@ -89,6 +104,9 @@ interface PortalContextValue {
 const PortalContext = createContext<PortalContextValue | null>(null);
 
 export function PortalProvider({ children }: { children: React.ReactNode }) {
+  const supabaseConfigured = isSupabaseConfigured();
+  const activeBackend: 'supabase' | 'firebase' = supabaseConfigured ? 'supabase' : 'firebase';
+
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -97,8 +115,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [dbMembers, setDbMembers] = useState<MemberPublic[]>([]);
   const [memberPhotos, setMemberPhotos] = useState<Record<string, MemberPhotoRecord>>({});
   const [dbSchools, setDbSchools] = useState<SchoolRecord[]>([]);
+  const [bidangList, setBidangList] = useState<BidangRecord[]>([]);
+  const [jabatanList, setJabatanList] = useState<JabatanRecord[]>([]);
   const [dbContent, setDbContent] = useState<OrganizationContentItem[]>([]);
   const [dbDocuments, setDbDocuments] = useState<DocumentItem[]>([]);
+  const [internalDocuments, setInternalDocuments] = useState<DocumentItem[]>([]);
   const [portalSettings, setPortalSettings] = useState<PortalSettingsRecord | null>(null);
 
   const [privateMembers, setPrivateMembers] = useState<Record<string, MemberPrivate>>({});
@@ -110,6 +131,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     Record<string, AttendanceSignatureRecord>
   >({});
   const [activityLogs, setActivityLogs] = useState<ActivityLogItem[]>([]);
+  const [userRoles, setUserRoles] = useState<PortalUserRoleRecord[]>([]);
   const [workspaceConfig, setWorkspaceConfig] = useState<WorkspaceSyncConfigRecord | null>(null);
   const [syncQueue, setSyncQueue] = useState<SyncQueueRecord[]>([]);
   const [syncHistory, setSyncHistory] = useState<SyncHistoryRecord[]>([]);
@@ -130,11 +152,90 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  useEffect(() => {
-    testFirestoreConnection();
-  }, []);
+  const refreshPortalData = useCallback(async () => {
+    if (!supabaseConfigured) return;
+    try {
+      const pub = await fetchPublicPortalDataFromSupabase();
+      setDbMembers(pub.members);
+      setDbSchools(pub.schools);
+      setBidangList(pub.bidangList);
+      setJabatanList(pub.jabatanList);
+      setDbDocuments(pub.documents);
+      setDbContent(pub.contentItems);
+      if (pub.portalSettings) setPortalSettings(pub.portalSettings);
+
+      if (isAdmin) {
+        const adm = await fetchAdminDataFromSupabase();
+        setPrivateMembers(adm.privateMembers);
+        setMembershipUpdates(adm.membershipUpdates);
+        setAttendances(adm.attendances);
+        setAttendanceSignatures(adm.attendanceSignatures);
+        setActivityLogs(adm.activityLogs);
+        setInternalDocuments(adm.internalDocuments);
+        setUserRoles(adm.userRoles);
+      }
+    } catch (err) {
+      console.error('Supabase sync error:', err);
+    } finally {
+      setLoadingData(false);
+    }
+  }, [supabaseConfigured, isAdmin]);
 
   useEffect(() => {
+    if (!supabaseConfigured) {
+      testFirestoreConnection();
+    }
+  }, [supabaseConfigured]);
+
+  useEffect(() => {
+    if (supabaseConfigured) {
+      const client = getSupabaseClient();
+      if (!client) {
+        setAuthReady(true);
+        return;
+      }
+      const syncSupaSession = async () => {
+        const { data } = await client.auth.getSession();
+        const sUser = data.session?.user;
+        if (!sUser) {
+          setUser(null);
+          setIsAdmin(false);
+          setAuthReady(true);
+          return;
+        }
+        const pseudoUser = {
+          uid: sUser.id,
+          email: sUser.email || null,
+          displayName:
+            (sUser.user_metadata?.full_name as string | undefined) || sUser.email || 'Pengguna',
+          emailVerified: Boolean(sUser.email_confirmed_at || sUser.email),
+        } as User;
+        setUser(pseudoUser);
+        const isBootstrap = isBootstrapAdminEmail(sUser.email);
+        if (isBootstrap) {
+          setIsAdmin(true);
+        } else {
+          const { data: roleRow } = await client
+            .from('pengguna_dan_hak_akses')
+            .select('peran, aktif')
+            .eq('id', sUser.id)
+            .maybeSingle();
+          setIsAdmin(
+            Boolean(
+              roleRow?.aktif &&
+                (roleRow.peran === 'ketua' || roleRow.peran === 'admin' || roleRow.peran === 'pengurus')
+            )
+          );
+        }
+        setAuthReady(true);
+      };
+      void syncSupaSession();
+      const { data: authListener } = client.auth.onAuthStateChange(() => {
+        void syncSupaSession();
+      });
+      return () => authListener.subscription.unsubscribe();
+    }
+
     const unsub = subscribeAuth(async (nextUser) => {
       setUser(nextUser);
       setDriveAccessToken(getCachedDriveAccessToken());
@@ -174,9 +275,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsub();
-  }, []);
+  }, [supabaseConfigured]);
 
   useEffect(() => {
+    if (supabaseConfigured) {
+      void refreshPortalData();
+      return;
+    }
+
     let settled = false;
     const timer = window.setTimeout(() => {
       if (!settled) setLoadingData(false);
@@ -206,9 +312,16 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       setLoadingData(false);
       return () => window.clearTimeout(timer);
     }
-  }, []);
+  }, [supabaseConfigured, refreshPortalData]);
 
   useEffect(() => {
+    if (supabaseConfigured) {
+      if (authReady && isAdmin) {
+        void refreshPortalData();
+      }
+      return;
+    }
+
     if (!authReady || !user || !isAdmin) return;
 
     seedInitialOfficialDataIfEmpty(user.uid, user.email || 'admin@rumahaksara').catch((err) =>
@@ -237,10 +350,21 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       unsub();
       unsubWorkspace();
     };
-  }, [authReady, user, isAdmin]);
+  }, [supabaseConfigured, authReady, user, isAdmin, refreshPortalData]);
 
   const loginWithGoogle = useCallback(async () => {
     try {
+      if (supabaseConfigured) {
+        const client = getSupabaseClient();
+        if (client) {
+          const { error } = await client.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo: window.location.href },
+          });
+          if (error) throw new Error(error.message);
+          return;
+        }
+      }
       const res = await signInWithGoogle();
       setDriveAccessToken(res.accessToken);
       notify('success', `Berhasil masuk sebagai ${res.user.displayName || res.user.email}`);
@@ -249,7 +373,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       notify('error', msg);
       throw error;
     }
-  }, [notify]);
+  }, [notify, supabaseConfigured]);
 
   const reconnectWorkspace = useCallback(
     async (loginHint?: string) => {
@@ -282,10 +406,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   }, [notify]);
 
   const logout = useCallback(async () => {
+    if (supabaseConfigured) {
+      const client = getSupabaseClient();
+      if (client) await client.auth.signOut();
+    }
     await signOutUser();
     setDriveAccessToken(null);
     notify('info', 'Sesi telah diakhiri.');
-  }, [notify]);
+  }, [notify, supabaseConfigured]);
 
   const isUsingSeedFallback = dbMembers.length === 0;
   const members = useMemo(() => {
@@ -316,13 +444,18 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     user,
     authReady,
     isAdmin,
+    activeBackend,
+    supabaseConfigured,
     driveAccessToken,
     members,
     memberPhotos,
     schools,
+    bidangList,
+    jabatanList,
     contentItems: dbContent,
     allContentItems,
     documents,
+    internalDocuments,
     portalSettings,
     privateMembers,
     membershipUpdates,
@@ -330,6 +463,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     attendances,
     attendanceSignatures,
     activityLogs,
+    userRoles,
     workspaceConfig,
     syncQueue,
     syncHistory,
@@ -338,6 +472,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     pendingSyncCount,
     isUsingSeedFallback,
     loadingData,
+    refreshPortalData,
     loginWithGoogle,
     reconnectWorkspace,
     disconnectWorkspaceToken,

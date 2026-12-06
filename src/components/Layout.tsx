@@ -54,8 +54,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div
           className={`absolute inset-0 transition-colors duration-500 ${
             isHome
-              ? 'bg-gradient-to-b from-[#0E1C30]/34 via-[#172B46]/24 to-[#0E1C30]/48'
-              : 'bg-gradient-to-b from-[#0E1C30]/62 via-[#172B46]/54 to-[#0E1C30]/68'
+              ? 'bg-gradient-to-b from-[#0E1C30]/30 via-[#172B46]/20 to-[#0E1C30]/42'
+              : 'bg-gradient-to-b from-[#0E1C30]/38 via-[#172B46]/26 to-[#0E1C30]/42'
           }`}
         />
       </div>
@@ -285,14 +285,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
         ))}
       </div>
 
-      {/* Footer (Minimalist Translucent Deep Navy Glassmorphism) */}
+      {/* Footer (Minimalist 2-Row Translucent Deep Navy Glassmorphism) */}
       <footer className="glass-footer no-print relative z-10 overflow-hidden text-[#E2E8F0]">
         <FooterLiteraryWatermark />
 
-        <div className="relative z-10 mx-auto max-w-[1360px] px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6 sm:px-5 sm:pb-6 sm:pt-7 lg:px-10">
-          {/* Bagian Atas: Identitas Rumah Aksara & Deskripsi Singkat */}
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-8">
-            <div className="flex min-w-0 items-center gap-3">
+        <div className="relative z-10 mx-auto max-w-[1360px] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5 sm:px-5 sm:py-5 lg:px-10">
+          {/* Baris Pertama: Kiri (Logo & Identitas) · Kanan (Deskripsi & Sekretariat + Google Maps) */}
+          <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between md:gap-8">
+            <div className="flex min-w-0 shrink-0 items-center gap-3">
               <span
                 className="grid size-10 shrink-0 place-items-center rounded-full border border-[#C6A46A]/80 bg-[#1C3252]/80 text-lg text-[#E5C895]"
                 aria-hidden="true"
@@ -309,45 +309,48 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <p className="max-w-xl text-xs leading-relaxed text-[#E5DEC9] sm:text-sm md:text-right">
-              Ruang kolaborasi, literasi, dan pengembangan profesionalisme guru Bahasa Indonesia.
-            </p>
+            <div className="min-w-0 max-w-2xl md:text-right">
+              <p className="text-xs leading-relaxed text-[#E5DEC9]">
+                Ruang kolaborasi, literasi, dan pengembangan profesionalisme guru Bahasa Indonesia.
+              </p>
+              <a
+                href={buildSecretariatGoogleMapsUrl(portalSettings?.secretariatAddress)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group mt-1.5 inline-flex min-h-[36px] max-w-full items-start gap-2 py-1 text-xs leading-5 text-[#D9E2EC] transition-colors duration-200 hover:text-[#F8F5ED] md:justify-end"
+              >
+                <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#C6A46A] transition-transform duration-200 group-hover:scale-110 group-hover:text-[#E5C895]" />
+                <span className="min-w-0 break-words">
+                  <span className="font-semibold text-[#E5C895]">
+                    {OFFICIAL_ORG_IDENTITY.secretariatTitle}:{' '}
+                  </span>
+                  <span className="decoration-[#C6A46A]/80 underline-offset-4 group-hover:underline">
+                    {secretariatAddr}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] font-medium text-[#E5C895] sm:mt-0 sm:ml-2 sm:inline-block">
+                    Google Maps →
+                  </span>
+                </span>
+              </a>
+            </div>
           </div>
 
-          {/* Bagian Tengah: Informasi Sekretariat & Tautan Google Maps */}
-          <div className="mt-4 border-t border-[#C6A46A]/20 pt-3.5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C6A46A]">
-              {OFFICIAL_ORG_IDENTITY.secretariatTitle}
-            </p>
-            <a
-              href={buildSecretariatGoogleMapsUrl(portalSettings?.secretariatAddress)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group mt-1 inline-flex min-h-[44px] w-full max-w-3xl items-start gap-2.5 py-1.5 text-xs leading-5 text-[#D9E2EC] transition-colors duration-200 hover:text-[#F8F5ED]"
-            >
-              <MapPin className="mt-0.5 size-4 shrink-0 text-[#C6A46A] transition-transform duration-200 group-hover:scale-110 group-hover:text-[#E5C895]" />
-              <span className="min-w-0 break-words">
-                <span className="decoration-[#C6A46A]/80 underline-offset-4 group-hover:underline">
-                  {secretariatAddr}
-                </span>
-                <span className="mt-0.5 block text-[11px] font-medium text-[#E5C895] sm:mt-0 sm:ml-2 sm:inline-block">
-                  Buka lokasi Sekretariat di Google Maps →
-                </span>
-              </span>
-            </a>
-          </div>
-
-          {/* Bagian Bawah: Copyright | IkhwanS (Kiri) & Identitas MGMP (Kanan) */}
-          <div className="mt-3.5 flex flex-col justify-between gap-2 border-t border-[#C6A46A]/25 pt-3.5 text-xs text-[#CBD5E1] sm:flex-row sm:items-center sm:gap-6">
-            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-normal text-[#CBD5E1]">
+          {/* Baris Kedua: Copyright | IkhwanS (Kiri, Rapat 8px) & Identitas MGMP (Kanan) */}
+          <div className="mt-3.5 flex flex-col justify-between gap-1.5 border-t border-[#C6A46A]/25 pt-3 text-xs font-normal text-[#CBD5E1] sm:flex-row sm:items-center sm:gap-4">
+            <p className="inline-flex flex-wrap items-center justify-start gap-x-2 gap-y-0.5 text-left text-xs font-normal text-[#CBD5E1]">
               <span>
                 © {new Date().getFullYear()} {portalTitle}
               </span>
-              <span
-                aria-hidden="true"
-                className="inline-block h-3.5 w-px bg-[#CBD5E1]/45"
-              />
-              <span>IkhwanS</span>
+              <span aria-hidden="true" className="text-[#CBD5E1]/70">
+                |
+              </span>
+              <Link
+                to="/ikhwans"
+                title="Profil Pengembang Web · Ikhwan Suhardi"
+                className="font-normal text-[#CBD5E1] decoration-[#C6A46A]/80 underline-offset-4 transition-colors duration-200 hover:text-[#E5C895] hover:underline"
+              >
+                IkhwanS
+              </Link>
             </p>
             <p className="text-xs font-normal text-[#CBD5E1] sm:text-right">
               MGMP Bahasa Indonesia · Tangsel

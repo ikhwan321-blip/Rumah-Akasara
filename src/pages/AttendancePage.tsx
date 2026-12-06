@@ -15,6 +15,10 @@ import {
   checkDuplicateAttendance,
   submitAttendanceWithSignature,
 } from '../lib/firestoreStore';
+import {
+  checkDuplicateAttendanceInSupabase,
+  submitAttendanceWithSignatureInSupabase,
+} from '../lib/supabaseStore';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import type { AttendanceStatus } from '../types/portal';
 
@@ -27,7 +31,8 @@ const ATTENDANCE_STATUSES: AttendanceStatus[] = [
 ];
 
 export function AttendancePage() {
-  const { user, members, contentItems, isAdmin, loginWithGoogle, notify } = usePortal();
+  const { user, activeBackend, members, contentItems, isAdmin, loginWithGoogle, notify } =
+    usePortal();
   const [searchParams] = useSearchParams();
 
   const publishedActivities = useMemo(
@@ -90,7 +95,9 @@ export function AttendancePage() {
       return;
     }
     setCheckingDup(true);
-    checkDuplicateAttendance(activityId, memberId)
+    const checkFn =
+      activeBackend === 'supabase' ? checkDuplicateAttendanceInSupabase : checkDuplicateAttendance;
+    checkFn(activityId, memberId)
       .then((exists) => {
         if (!cancelled) setAlreadySubmitted(exists);
       })
@@ -103,7 +110,7 @@ export function AttendancePage() {
     return () => {
       cancelled = true;
     };
-  }, [user, activityId, memberId]);
+  }, [user, activityId, memberId, activeBackend]);
 
   // Initialize crisp canvas drawing context
   useEffect(() => {
@@ -205,7 +212,11 @@ export function AttendancePage() {
 
     setSubmitting(true);
     try {
-      await submitAttendanceWithSignature({
+      const submitFn =
+        activeBackend === 'supabase'
+          ? submitAttendanceWithSignatureInSupabase
+          : submitAttendanceWithSignature;
+      await submitFn({
         activityId: activeActivity.id,
         activityTitle: activeActivity.title,
         activityDate: activeActivity.eventDate || '',
@@ -301,7 +312,7 @@ export function AttendancePage() {
             className="glass-panel-solid min-w-0 space-y-6 rounded-[1.5rem] p-5 sm:p-6 md:p-8"
           >
             {!user && (
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED] p-5 sm:flex-row sm:items-center">
+              <div className="glass-subcard flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-sm font-semibold text-[#172B46]">
                     Masuk untuk Mengirim Daftar Hadir
@@ -323,7 +334,7 @@ export function AttendancePage() {
                 id="att-activity"
                 value={activityId}
                 onChange={(e) => setActivityId(e.target.value)}
-                className="mt-2 min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control mt-2 min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               >
                 {publishedActivities.map((act) => (
                   <option key={act.id} value={act.id}>
@@ -334,7 +345,7 @@ export function AttendancePage() {
             </div>
 
             {activeActivity && (
-              <div className="rounded-2xl border border-[#E5DEC9] bg-[#F8F5ED]/70 p-4 text-xs text-[#5C6575]">
+              <div className="glass-subcard rounded-2xl p-4 text-xs text-[#5C6575]">
                 <p className="font-bold uppercase tracking-[0.14em] text-[#8C4A32]">
                   Rincian Kegiatan Terpilih
                 </p>
@@ -368,13 +379,13 @@ export function AttendancePage() {
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 placeholder="Ketik nama guru atau asal sekolah untuk menyaring..."
-                className="min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
+                className="glass-control min-h-[44px] w-full rounded-xl px-3.5 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
               />
               <select
                 id="att-member"
                 value={memberId}
                 onChange={(e) => setMemberId(e.target.value)}
-                className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#E5DEC9] bg-[#F8F5ED]/60 px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
+                className="glass-control min-h-[44px] w-full min-w-0 rounded-xl px-3 text-sm text-[#172B46] outline-none focus:border-[#C66B4E]"
               >
                 <option value="">-- Pilih nama guru ({filteredMembers.length} tersedia) --</option>
                 {filteredMembers.map((m) => (
@@ -386,7 +397,7 @@ export function AttendancePage() {
             </div>
 
             {selectedMember && (
-              <div className="grid gap-3 rounded-2xl border border-[#E5DEC9] bg-white p-4 text-xs sm:grid-cols-3">
+              <div className="glass-subcard grid gap-3 rounded-2xl p-4 text-xs sm:grid-cols-3">
                 <div className="min-w-0">
                   <span className="text-[#8C96A3]">Nama Terpilih</span>
                   <p className="mt-1 break-words font-semibold text-[#172B46]">
@@ -429,7 +440,7 @@ export function AttendancePage() {
                     className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors active:scale-[0.98] ${
                       status === st
                         ? 'border-[#172B46] bg-[#172B46] text-[#F8F5ED]'
-                        : 'border-[#E5DEC9] bg-[#F8F5ED]/40 text-[#5C6575] hover:border-[#C66B4E]'
+                        : 'glass-control text-[#5C6575] hover:border-[#C66B4E]'
                     }`}
                   >
                     {st}
@@ -448,7 +459,7 @@ export function AttendancePage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Keterangan izin/sakit atau catatan kehadiran..."
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E5DEC9] bg-white px-3.5 text-base text-[#172B46] sm:text-xs"
+                className="glass-control mt-1.5 min-h-[44px] w-full rounded-xl px-3.5 text-base text-[#172B46] outline-none focus:border-[#C66B4E] sm:text-xs"
               />
             </div>
 

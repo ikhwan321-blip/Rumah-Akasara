@@ -29,6 +29,7 @@ import { usePortal } from '../context/PortalContext';
 import { MemberDirectoryView } from './MemberDirectoryView';
 import { MemberAvatar } from './MemberAvatar';
 import { SearchGroundingPanel } from './SearchGroundingPanel';
+import { handlePortalDocumentDownload } from '../lib/documentActions';
 import {
   buildSchoolGoogleMapsUrl,
   buildSecretariatGoogleMapsUrl,
@@ -124,7 +125,7 @@ const BIDANG_FILTERS = [
 ] as const;
 
 export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId }) {
-  const { members, schools, contentItems, documents, portalSettings } = usePortal();
+  const { members, schools, contentItems, documents, portalSettings, notify } = usePortal();
   const [selectedBidang, setSelectedBidang] = useState<string>('Semua Bidang');
   const [showPdfPreview, setShowPdfPreview] = useState(false);
 
@@ -242,7 +243,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
             </Link>
             <Link
               to="/kehadiran"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+              className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
             >
               <PenTool className="size-3.5 text-[#C66B4E]" /> Kehadiran Digital
             </Link>
@@ -263,7 +264,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
                 className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   selectedBidang === bidang
                     ? 'bg-[#172B46] text-[#F8F5ED]'
-                    : 'border border-[#E5DEC9] bg-white text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'
+                    : 'glass-control text-[#5C6575] hover:border-[#C66B4E] hover:text-[#172B46]'
                 }`}
               >
                 {bidang === 'Semua Bidang' ? 'Semua Bidang (11)' : bidang.split(':')[0]}
@@ -312,7 +313,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
             {OFFICIAL_PROPOSAL_2026_2029.petaJalan.map((road) => (
               <div
                 key={road.tahun}
-                className="rounded-xl border border-[#E5DEC9] bg-white/85 p-4"
+                className="glass-subcard rounded-xl p-4"
               >
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8C4A32]">
                   {road.tahun}
@@ -416,7 +417,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
           </div>
 
           {materialDocs.length === 0 ? (
-            <div className="mt-4 rounded-2xl border border-[#E5DEC9] bg-white/85 p-5">
+            <div className="glass-subcard mt-4 rounded-2xl p-5">
               <p className="font-serif text-lg font-semibold text-[#172B46]">
                 Belum ada file modul ajar khusus yang diunggah pengurus pada kategori Materi
                 Kegiatan.
@@ -432,7 +433,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
               {materialDocs.map((docItem) => (
                 <div
                   key={docItem.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#E5DEC9] bg-white p-5"
+                  className="glass-subcard flex flex-col justify-between rounded-2xl p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between text-xs text-[#5C6575]">
@@ -444,15 +445,20 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
                     </h4>
                     <p className="mt-1.5 text-xs leading-6 text-[#5C6575]">{docItem.description}</p>
                   </div>
-                  <div className="mt-4 border-t border-[#E5DEC9] pt-3">
-                    <a
-                      href={docItem.storageUrl}
-                      target="_blank"
-                      rel="noreferrer"
+                  <div className="mt-4 border-t border-[#172B46]/10 pt-3">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await handlePortalDocumentDownload(
+                          docItem,
+                          portalSettings?.secretariatAddress
+                        );
+                        if (!res.ok) notify('error', res.error || 'Gagal mengunduh dokumen.');
+                      }}
                       className="inline-flex min-h-[40px] items-center gap-2 text-xs font-bold text-[#172B46] hover:text-[#C66B4E]"
                     >
                       <Download className="size-4 text-[#C66B4E]" /> Unduh / Buka Dokumen
-                    </a>
+                    </button>
                   </div>
                 </div>
               ))}
@@ -469,14 +475,14 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
             {curriculumPrograms.map((prog) => (
               <div
                 key={prog.namaProgram}
-                className="rounded-2xl border border-[#E5DEC9] bg-white/90 p-5"
+                className="glass-subcard rounded-2xl p-5"
               >
                 <p className="text-[11px] font-bold text-[#8C4A32]">{prog.bidang.split(':')[0]}</p>
                 <h4 className="mt-1.5 font-serif text-lg font-semibold text-[#172B46]">
                   {prog.namaProgram}
                 </h4>
                 <p className="mt-2 text-xs leading-6 text-[#5C6575]">{prog.tujuanDanBentuk}</p>
-                <p className="mt-3 border-t border-[#E5DEC9] pt-2.5 text-xs font-semibold text-[#536B59]">
+                <p className="mt-3 border-t border-[#172B46]/10 pt-2.5 text-xs font-semibold text-[#536B59]">
                   Target: {prog.targetSasaran} · {prog.waktu}
                 </p>
               </div>
@@ -619,7 +625,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
             {adminDocs.map((docItem) => (
               <div
                 key={docItem.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E5DEC9] bg-white p-5"
+                className="glass-subcard flex flex-col justify-between rounded-2xl p-5"
               >
                 <div>
                   <div className="flex items-center justify-between text-xs">
@@ -634,11 +640,16 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
                     {docItem.uploadedBy || 'Sekretariat'} · {docItem.fileSize || 'Resmi'}
                   </p>
                 </div>
-                <div className="mt-4 border-t border-[#E5DEC9] pt-3">
-                  <a
-                    href={docItem.storageUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                <div className="mt-4 border-t border-[#172B46]/10 pt-3">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await handlePortalDocumentDownload(
+                        docItem,
+                        portalSettings?.secretariatAddress
+                      );
+                      if (!res.ok) notify('error', res.error || 'Gagal mengunduh dokumen.');
+                    }}
                     className="inline-flex min-h-[40px] items-center gap-2 text-xs font-bold text-[#172B46] hover:text-[#C66B4E]"
                   >
                     {docItem.fileType === 'XLSX' ? (
@@ -647,7 +658,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
                       <FileText className="size-4 text-[#C66B4E]" />
                     )}
                     Unduh / Buka ({docItem.fileType})
-                  </a>
+                  </button>
                 </div>
               </div>
             ))}
@@ -708,7 +719,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 to="/kegiatan"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+                className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
               >
                 <CalendarDays className="size-4 text-[#C66B4E]" /> Cek Agenda Kegiatan
               </Link>
@@ -851,7 +862,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
               <div className="mt-4">
                 <Link
                   to="/kegiatan"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+                  className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
                 >
                   <Clock className="size-4 text-[#C66B4E]" /> Cek Agenda Kegiatan
                 </Link>
@@ -895,7 +906,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
           </Link>
           <Link
             to="/struktur"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
+            className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-semibold text-[#172B46] hover:border-[#C66B4E]"
           >
             Struktur Kepengurusan
           </Link>
@@ -974,7 +985,7 @@ export function HomeDashboardPanelContent({ panelId }: { panelId: HomePanelId })
           ].map((officer) => (
             <div
               key={officer.role}
-              className="flex items-center gap-3.5 rounded-2xl border border-[#E5DEC9] bg-white p-4"
+              className="glass-subcard flex items-center gap-3.5 rounded-2xl p-4"
             >
               <MemberAvatar
                 memberId={officer.member?.id || officer.role}
